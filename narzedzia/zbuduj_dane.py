@@ -224,8 +224,20 @@ def build_parking(bielik: dict) -> dict:
         "kategoria": "Zdrowie",
         "streszczenie": bielik.get("parking:projekt", {}).get("streszczenie", ""),
         "komitet": "Komitet Inicjatywy Ustawodawczej „Parking dla pacjenta”",
-        "podpisy": 71_308, "prog": 100_000, "start": "2026-10-08", "koniec": "2027-01-08",
-        "dzis": 2_140,
+        # paper signatures that reached the committee vs. cards people generated in the app and promised to send
+        "podpisy": 71_308, "karty": 104_950, "prog": 100_000, "dzis": 2_140,
+        # citizens' initiative act (Dz.U. 2018 poz. 2120): collection may start after the announcement (art. 8 ust. 2),
+        # the deadline runs 3 months from the Marshal's acceptance (art. 10 ust. 2)
+        "start": "2026-10-06", "koniec": "2027-01-01",
+        "przebieg": [
+            ["Deklaracje w aplikacji", "120 000 przekroczone 8.09.2026", "done"],
+            ["Komitet (co najmniej 15 osób)", "utworzony 12.09.2026 · art. 5", "done"],
+            ["Pierwsze 1000 podpisów", "zebrane 19.09.2026 · art. 6 ust. 1", "done"],
+            ["Zawiadomienie Marszałka Sejmu", "przyjęte 1.10.2026 · tekst zamrożony, art. 7 ust. 2", "done"],
+            ["Ogłoszenie w dzienniku ogólnopolskim", "6.10.2026 · od tego dnia zbiórka, art. 8 ust. 2", "done"],
+            ["Zbiórka 100 000 podpisów", "do 1.01.2027 · 3 miesiące od przyjęcia, art. 10 ust. 2", "on"],
+            ["Wniesienie projektu do Sejmu", "po zebraniu podpisów", ""],
+        ],
         "wersje": [{"id": "z1", "nr": 7, "rodzic": None, "tytul": "Wersja zamrożona do zbiórki", "autor": "wybrana przez 128 412 osób",
                     "data": "2026-10-08", "jednostki": projekty.PARKING, "delta": None, "zmiana": "", "stat": None,
                     "za": 128_412, "przeciw": 21_977, "wynik": None, "tydzien": None}],
@@ -243,9 +255,11 @@ def build_aed() -> dict:
         "streszczenie": "Każda szkoła ma mieć sprawny defibrylator AED w widocznym miejscu, a uczniowie od 4. klasy "
                         "raz w roku ćwiczą pierwszą pomoc. Koszt zakupu pokrywa dotacja celowa z budżetu państwa.",
         "podpisy": 142_906, "prog": 100_000,
-        "etapy": [["Wybór wersji w aplikacji", "zakończony 12.05.2026"], ["Zbiórka podpisów", "142 906 podpisów, 18.08.2026"],
-                  ["Złożenie u Marszałka Sejmu", "25.08.2026"], ["Skierowanie do I czytania", "08.10.2026"],
-                  ["I czytanie w komisji", "planowane"]],
+        "etapy": [["Deklaracje w aplikacji", "120 000 przekroczone 12.04.2026"],
+                  ["Przyjęcie zawiadomienia przez Marszałka", "28.05.2026"],
+                  ["Zbiórka podpisów", "142 906 podpisów w 3 miesiące"],
+                  ["Wniesienie projektu do Sejmu", "25.08.2026"],
+                  ["I czytanie", "do 25.11.2026 (3 miesiące od wniesienia, art. 13)"]],
         "wersje": [], "najlepsza": None,
     }
 
