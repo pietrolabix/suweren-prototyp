@@ -1,0 +1,9 @@
+# Static deploy of the prototype to https://suweren.plaba.me (Cloudflare Workers static assets)
+name = "suweren-prototyp"
+compatibility_date = "2026-10-01"
+account_id = "3c920d8cb0a34d5dd723f05b99442d92"
+routes = [{ pattern = "suweren.plaba.me", custom_domain = true }]
+
+[assets]
+directory = "./prototyp"
+html_handling = "auto-trailing-slash"
