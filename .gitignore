@@ -1,0 +1,6 @@
+# Copy of the original SUWEREN backend (reference only, lives on Fedora / ~/suweren-mobywatel)
+SUWEREN/
+# Another session's tool, not part of this project
+fedora-reader/
+__pycache__/
+.DS_Store

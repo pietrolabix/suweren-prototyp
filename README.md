@@ -1,0 +1,42 @@
+# SUWEREN w mObywatelu: klikalny prototyp na mObywatel Challenge
+
+Moduł do wspólnego pisania obywatelskich projektów ustaw, wpięty w otwarty prototyp mObywatel.ai
+(licencja MIT, © Janusz Cieszyński). Nie jest to oficjalna aplikacja mObywatel.
+
+## Uruchomienie
+
+```bash
+python3 -m http.server 8791 --bind 127.0.0.1 --directory prototyp
+```
+
+Strona: http://127.0.0.1:8791/ (`?osoba=jan|ewa|kacper` zmienia osobę, `&suweren=1` od razu otwiera moduł).
+To strona statyczna, więc nadaje się na GitHub Pages bez serwera.
+
+Uruchomiona lokalnie, gdy działa Ollama z modelem `SpeakLeash/bielik-11b-v3.1-instruct:Q4_K_M`,
+pozwala wpisać dowolną poprawkę, którą Bielik redaguje na żywo. Żeby to wyłączyć, dodaj `?bielik=off`.
+
+## Struktura
+
+- `prototyp/`: front prototypu mObywatel.ai (MIT) z modułem SUWEREN.
+  - `suweren/suweren.js`: ekrany (lista, projekt, tekst, drzewo wersji, porównanie przez wspólnego przodka, „jak to działa”), ścieżki w czacie (duplikaty, poprawka z Bielikiem, podpis, karta do druku), ranking NRA.
+  - `suweren/wpiecie.js`: karta w portfelu, przypomnienia, podpowiedź w czacie.
+  - `suweren/dane.js`: wygenerowane dane (nie edytować ręcznie).
+  - `assets/`: własne grafiki (karty, awatary, znak §) zamiast elementów spoza licencji MIT.
+- `narzedzia/projekty.py`: teksty wszystkich wersji projektów ustaw (każda wersja jako zmiana rodzica).
+- `narzedzia/zbuduj_dane.py`: symulacja 118 tys. głosujących, ranking NRA (port `core/ranking.py`), delty (port `core/latex_utils.py`) → `prototyp/suweren/dane.js`.
+- `narzedzia/bielik.py`: teksty AI generowane lokalnie Bielikiem → `narzedzia/bielik.json` (cache).
+- `narzedzia/grafiki.py`: generator własnych grafik SVG.
+- `SUWEREN/`: kopia oryginalnego MVP (FastAPI + PostgreSQL ltree).
+
+## Odświeżenie danych
+
+```bash
+python3 -I narzedzia/bielik.py          # tylko brakujące teksty; --force generuje wszystko od nowa
+python3 -I narzedzia/zbuduj_dane.py
+```
+
+## Licencje
+
+Kod prototypu bazowego: MIT (`prototyp/LICENSE-mobywatel-ai.txt`). Godło, logo i oznaczenia mObywatela,
+wygląd dokumentów i zdjęcia osób z prototypu bazowego zostały usunięte i zastąpione własnymi grafikami.
+Teksty ustaw cytowane w danych to akty normatywne (art. 4 ustawy o prawie autorskim).

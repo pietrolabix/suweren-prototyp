@@ -1,0 +1,103 @@
+{
+ "wspolnoty:projekt": {
+  "streszczenie": "Projekt zmienia sposób podejmowania uchwał we wspólnocie mieszkaniowej, wprowadzając możliwość głosowania elektronicznego obok dotychczasowych form (zebranie lub indywidualne zbieranie głosów). Głosowanie elektroniczne będzie przeprowadzane przez zarząd lub zarządcę w systemie teleinformatycznym, np. przez aplikację mObywatel, i potrwa co najmniej 14 dni. Mieszkańcy zachowają prawo do głosowania w formie papierowej na żądanie, a wyniki głosowania będą udostępniane niezwłocznie po jego zakończeniu. Zmiany ułatwią udział w głosowaniach i zwiększą dostępność procesu decyzyjnego dla właścicieli lokali."
+ },
+ "wspolnoty:s1": {
+  "zmiana": "Ten projekt wprowadza możliwość podejmowania uchwał właścicieli lokali nie tylko na zebraniu lub w drodze indywidualnego zbierania głosów, ale także w formie głosowania elektronicznego, które zarząd przeprowadza w systemie teleinformatycznym (np. przez aplikację mObywatel), trwającego co najmniej 7 dni, z niezwłocznym udostępnieniem wyników po zakończeniu głosowania."
+ },
+ "wspolnoty:s2": {
+  "zmiana": "Nowa wersja wydłuża czas trwania głosowania elektronicznego z 7 do 14 dni, pozostawiając pozostałe przepisy bez zmian."
+ },
+ "wspolnoty:s3": {
+  "zmiana": "Nowa wersja dodaje możliwość doręczenia właścicielowi lokalu karty do głosowania w postaci papierowej na jego żądanie oraz wliczenia głosu oddanego na tej karcie do wyniku głosowania elektronicznego."
+ },
+ "wspolnoty:s4": {
+  "zmiana": "Nowa wersja zmienia sposób przeprowadzania głosowania elektronicznego, wprowadzając obowiązek korzystania wyłącznie z aplikacji mObywatel zamiast dowolnego systemu teleinformatycznego."
+ },
+ "wspolnoty:s5": {
+  "zmiana": "Nowa wersja wydłuża czas trwania głosowania elektronicznego z 7 do 14 dni, pozostawiając pozostałe przepisy bez zmian."
+ },
+ "wspolnoty:s6": {
+  "zmiana": "Nowa wersja dodaje w art. 23a ust. 4 obowiązek udostępnienia właścicielom lokali informacji o sposobie głosowania każdego właściciela lokalu wraz z wynikami głosowania."
+ },
+ "wspolnoty:s7": {
+  "zmiana": "Nowa wersja dodaje obowiązek zawiadomienia każdego właściciela lokalu o głosowaniu elektronicznym co najmniej 3 dni przed jego rozpoczęciem, w tym za pośrednictwem aplikacji mObywatel."
+ },
+ "wspolnoty:s8": {
+  "zmiana": "Nowa wersja skraca okres wejścia w życie ustawy z 6 miesięcy do 3 miesięcy od dnia ogłoszenia."
+ },
+ "wspolnoty:s9": {
+  "zmiana": "Nowa wersja dodaje do wyników głosowania elektronicznego informację o liczbie głosów oddanych za uchwałą i przeciw niej oraz sumę odpowiadających im udziałów."
+ },
+ "wspolnoty:s10": {
+  "zmiana": "Nowa wersja dodaje możliwość udzielenia pełnomocnictwa do oddania głosu w głosowaniu elektronicznym, w tym przy użyciu aplikacji mObywatel."
+ },
+ "wspolnoty:s11": {
+  "zmiana": "Nowa wersja dodaje warunek ważności uchwały podjętej w drodze głosowania elektronicznego, wymagając udziału właścicieli lokali posiadających co najmniej połowę udziałów."
+ },
+ "wspolnoty:s12": {
+  "zmiana": "Nowa wersja dodaje zapis, że głos oddany w innej formie niż w aplikacji mObywatel jest nieważny."
+ },
+ "wspolnoty:s13": {
+  "zmiana": "Nowa wersja zmienia podmiot uprawniony do zarządzania i przeprowadzania głosowania elektronicznego - zamiast wyłącznie zarządu, może to robić także zarządca, któremu powierzono zarząd nieruchomością wspólną w sposób określony w art. 18 ust. 1."
+ },
+ "wspolnoty:s14": {
+  "zmiana": "Nowa wersja zmienia termin zawiadomienia właścicieli lokali o głosowaniu elektronicznym z co najmniej 3 dni na co najmniej 7 dni przed jego rozpoczęciem."
+ },
+ "parking:projekt": {
+  "streszczenie": "Projekt ustawy wprowadza bezpłatny postój pojazdów przez pierwsze 3 godziny dla pacjentów i odwiedzających w placówkach medycznych oferujących stacjonarne i całodobowe świadczenia zdrowotne. Dodatkowo, pacjenci poddawani hemodializie, chemioterapii lub radioterapii oraz rodzice lub opiekunowie prawni hospitalizowanych dzieci mają zapewniony bezpłatny postój bez ograniczeń czasowych. Uprawnienie do bezpłatnego postoju można potwierdzić za pomocą aplikacji mObywatel lub zaświadczenia wydanego przez podmiot leczniczy.\n\nUstawa ma wejść w życie po upływie 3 miesięcy od dnia ogłoszenia."
+ },
+ "demo:p_zmiana": {
+  "tekst": [
+   "Art. 1. W ustawie z dnia 24 czerwca 1994 r. o własności lokali (Dz. U. z 2026 r. poz. 232) wprowadza się następujące zmiany:",
+   "1) w art. 23 ust. 1 otrzymuje brzmienie:",
+   "„1. Uchwały właścicieli lokali są podejmowane bądź na zebraniu, bądź w drodze indywidualnego zbierania głosów przez zarząd, bądź w drodze głosowania elektronicznego; uchwała może być wynikiem głosów oddanych w różnych trybach.”;",
+   "2) po art. 23 dodaje się art. 23a w brzmieniu:",
+   "„Art. 23a. 1. Głosowanie elektroniczne zarządza i przeprowadza zarząd albo zarządca, któremu zarząd nieruchomością wspólną powierzono w sposób określony w art. 18 ust. 1, w systemie teleinformatycznym zapewniającym identyfikację właściciela lokalu, w szczególności przy użyciu aplikacji mObywatel.",
+   "2. Głosowanie elektroniczne trwa nie krócej niż 14 dni.",
+   "3. Na żądanie właściciela lokalu zarząd doręcza mu kartę do głosowania w postaci papierowej; głos oddany na tej karcie wlicza się do wyniku głosowania elektronicznego.",
+   "4. O głosowaniu zarząd zawiadamia każdego właściciela lokalu co najmniej 3 dni przed jego rozpoczęciem, w tym za pośrednictwem aplikacji mObywatel.",
+   "5. Wyniki głosowania, obejmujące liczbę głosów oddanych za uchwałą i przeciw niej oraz sumę odpowiadających im udziałów, zarząd udostępnia właścicielom lokali niezwłocznie po jego zakończeniu.",
+   "6. Właściciel lokalu może zmienić swój głos oddany w głosowaniu elektronicznym do upływu terminu głosowania.”;",
+   "Art. 2. Ustawa wchodzi w życie po upływie 6 miesięcy od dnia ogłoszenia."
+  ],
+  "streszczenie": "Nowa wersja wprowadza możliwość zmiany głosu oddanego w głosowaniu elektronicznym do upływu terminu głosowania.",
+  "baza": "s13"
+ },
+ "demo:p_wynik": {
+  "tekst": [
+   "Art. 1. W ustawie z dnia 24 czerwca 1994 r. o własności lokali (Dz. U. z 2026 r. poz. 232) wprowadza się następujące zmiany:",
+   "1) w art. 23 ust. 1 otrzymuje brzmienie:",
+   "„1. Uchwały właścicieli lokali są podejmowane bądź na zebraniu, bądź w drodze indywidualnego zbierania głosów przez zarząd, bądź w drodze głosowania elektronicznego; uchwała może być wynikiem głosów oddanych w różnych trybach.”;",
+   "2) po art. 23 dodaje się art. 23a w brzmieniu:",
+   "„Art. 23a. 1. Głosowanie elektroniczne zarządza i przeprowadza zarząd albo zarządca, któremu zarząd nieruchomością wspólną powierzono w sposób określony w art. 18 ust. 1, w systemie teleinformatycznym zapewniającym identyfikację właściciela lokalu, w szczególności przy użyciu aplikacji mObywatel.",
+   "2. Głosowanie elektroniczne trwa nie krócej niż 14 dni.",
+   "3. Na żądanie właściciela lokalu zarząd doręcza mu kartę do głosowania w postaci papierowej; głos oddany na tej karcie wlicza się do wyniku głosowania elektronicznego.",
+   "4. O głosowaniu zarząd zawiadamia każdego właściciela lokalu co najmniej 3 dni przed jego rozpoczęciem, w tym za pośrednictwem aplikacji mObywatel.",
+   "5. Wyniki głosowania, obejmujące liczbę głosów oddanych za uchwałą i przeciw niej oraz sumę odpowiadających im udziałów, zarząd udostępnia właścicielom lokali niezwłocznie po jego zakończeniu.",
+   "6. Wyniki głosowania są udostępniane właścicielom lokali za pośrednictwem aplikacji mObywatel w formie powiadomienia.”;",
+   "Art. 2. Ustawa wchodzi w życie po upływie 6 miesięcy od dnia ogłoszenia."
+  ],
+  "streszczenie": "Nowa wersja wprowadza dodatkowy przepis w art. 23a ust. 6, który stanowi, że wyniki głosowania są udostępniane właścicielom lokali za pośrednictwem aplikacji mObywatel w formie powiadomienia.",
+  "baza": "s13"
+ },
+ "demo:p_10dni": {
+  "tekst": [
+   "Art. 1. W ustawie z dnia 24 czerwca 1994 r. o własności lokali (Dz. U. z 2026 r. poz. 232) wprowadza się następujące zmiany:",
+   "1) w art. 23 ust. 1 otrzymuje brzmienie:",
+   "„1. Uchwały właścicieli lokali są podejmowane bądź na zebraniu, bądź w drodze indywidualnego zbierania głosów przez zarząd, bądź w drodze głosowania elektronicznego; uchwała może być wynikiem głosów oddanych w różnych trybach.”;",
+   "2) po art. 23 dodaje się art. 23a w brzmieniu:",
+   "„Art. 23a. 1. Głosowanie elektroniczne zarządza i przeprowadza zarząd albo zarządca, któremu zarząd nieruchomością wspólną powierzono w sposób określony w art. 18 ust. 1, w systemie teleinformatycznym zapewniającym identyfikację właściciela lokalu, w szczególności przy użyciu aplikacji mObywatel.",
+   "2. Głosowanie elektroniczne trwa nie krócej niż 10 dni.",
+   "3. Na żądanie właściciela lokalu zarząd doręcza mu kartę do głosowania w postaci papierowej; głos oddany na tej karcie wlicza się do wyniku głosowania elektronicznego.",
+   "4. O głosowaniu zarząd zawiadamia każdego właściciela lokalu co najmniej 3 dni przed jego rozpoczęciem, w tym za pośrednictwem aplikacji mObywatel.",
+   "5. Wyniki głosowania, obejmujące liczbę głosów oddanych za uchwałą i przeciw niej oraz sumę odpowiadających im udziałów, zarząd udostępnia właścicielom lokali niezwłocznie po jego zakończeniu.”.",
+   "Art. 2. Ustawa wchodzi w życie po upływie 6 miesięcy od dnia ogłoszenia."
+  ],
+  "streszczenie": "Nowa wersja skraca minimalny czas trwania głosowania elektronicznego z 14 dni do 10 dni, pozostawiając pozostałe przepisy bez zmian.",
+  "baza": "s13"
+ },
+ "demo:dedup": {
+  "odpowiedz": "Odpowiedź: Projekt \"E-głosowanie we wspólnotach mieszkaniowych\" odpowiada Twojemu pomysłowi, ponieważ umożliwia głosowanie nad uchwałami wspólnoty przez aplikację, a nie tylko na zebraniach. Lepiej dołączyć do tego projektu niż zakładać nowy, bo ma już 14 wersji i ogromne poparcie (99 549 osób), co zwiększa szanse na realizację."
+ }
+}
