@@ -28,7 +28,7 @@ Rola Bielika. Bielik 11B redaguje poprawki pisane potocznym językiem, streszcza
 
 Prywatność. Inni widzą liczby oraz imię i inicjał autora wersji, nie nazwiska głosujących. Dane z karty poparcia dostaje tylko komitet, a przy sprawdzaniu podpisów Marszałek Sejmu i PKW.
 
-Jak obejrzeć: po otwarciu strony aplikacja pyta, czy przeprowadzić Cię przez pokaz. Samouczek w czterech rozdziałach podświetla, co kliknąć (poprawka z Bielikiem, karta poparcia, projekt w Sejmie, nowy pomysł), a klikasz sam. Można też od razu wejść w zakładkę „Prawo”. Projekty, osoby i liczby głosów są przykładowe (symulacja 118 tys. głosujących), a ranking liczy algorytm przeniesiony z wcześniejszego MVP SUWERENA (FastAPI, PostgreSQL). Teksty ustaw w danych to prawdziwe przepisy (ustawa o własności lokali, ustawa o działalności leczniczej).
+Jak obejrzeć: po otwarciu strony aplikacja pyta, czy przeprowadzić Cię przez pokaz. Samouczek w czterech rozdziałach podświetla, co kliknąć (poprawka z Bielikiem, karta poparcia, projekt w Sejmie, nowy pomysł), a klikasz sam. Można też od razu wejść w zakładkę „Prawo”. Projekty, osoby i liczby głosów są przykładowe (symulacja 118 tys. głosujących), a ranking liczy algorytm przeniesiony z wcześniejszego MVP SUWERENA. Teksty ustaw w danych to prawdziwe przepisy (ustawa o własności lokali, ustawa o działalności leczniczej).
 
 ## Polskie modele i technologie
 
