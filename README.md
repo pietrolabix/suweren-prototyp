@@ -9,24 +9,25 @@ Moduł do wspólnego pisania obywatelskich projektów ustaw, wpięty w otwarty p
 python3 -m http.server 8791 --bind 127.0.0.1 --directory prototyp
 ```
 
-Strona: http://127.0.0.1:8791/ (`?osoba=jan|ewa|kacper` zmienia osobę, `&suweren=1` od razu otwiera moduł).
-To strona statyczna, więc nadaje się na GitHub Pages bez serwera.
+Na żywo: https://suweren.plaba.me (Cloudflare Workers, pliki statyczne: `npx wrangler deploy`).
+Lokalnie: http://127.0.0.1:8791/ (`?osoba=jan|ewa|kacper` zmienia osobę, `?suweren=1` od razu otwiera zakładkę Prawo,
+`?pokaz=1` od razu uruchamia samouczek).
 
 Uruchomiona lokalnie, gdy działa Ollama z modelem `SpeakLeash/bielik-11b-v3.1-instruct:Q4_K_M`,
-pozwala wpisać dowolną poprawkę, którą Bielik redaguje na żywo. Żeby to wyłączyć, dodaj `?bielik=off`.
+pozwala wpisać dowolną poprawkę, którą Bielik redaguje na żywo. Wersja w internecie odtwarza odpowiedzi Bielika nagrane wcześniej. Żeby to wyłączyć, dodaj `?bielik=off`.
 
 ## Struktura
 
 - `prototyp/`: front prototypu mObywatel.ai (MIT) z modułem SUWEREN.
-  - `suweren/suweren.js`: ekrany (lista, projekt, tekst, drzewo wersji, porównanie przez wspólnego przodka, „jak to działa”), ścieżki w czacie (duplikaty, poprawka z Bielikiem, podpis, karta do druku), ranking NRA.
-  - `suweren/wpiecie.js`: karta w portfelu, przypomnienia, podpowiedź w czacie.
+  - `suweren/suweren.js`: zakładka „Prawo” (lista, projekt, wersje i ranking, tekst, porównanie przez wspólnego przodka, „jak to działa”), panele akcji (głos, poprawka z Bielikiem, nowy projekt z wykrywaniem duplikatów, karta poparcia do druku, podpis w aplikacji jako postulat), interaktywny samouczek, ranking NRA.
+  - `suweren/wpiecie.js`: przypomnienia na ekranie głównym i podpowiedź w czacie.
   - `suweren/dane.js`: wygenerowane dane (nie edytować ręcznie).
   - `assets/`: własne grafiki (karty, awatary, znak §) zamiast elementów spoza licencji MIT.
 - `narzedzia/projekty.py`: teksty wszystkich wersji projektów ustaw (każda wersja jako zmiana rodzica).
 - `narzedzia/zbuduj_dane.py`: symulacja 118 tys. głosujących, ranking NRA (port `core/ranking.py`), delty (port `core/latex_utils.py`) → `prototyp/suweren/dane.js`.
 - `narzedzia/bielik.py`: teksty AI generowane lokalnie Bielikiem → `narzedzia/bielik.json` (cache).
 - `narzedzia/grafiki.py`: generator własnych grafik SVG.
-- `SUWEREN/`: kopia oryginalnego MVP (FastAPI + PostgreSQL ltree).
+- `docs/`: opis UI ze zrzutami ekranów i tekst zgłoszenia.
 
 ## Odświeżenie danych
 
