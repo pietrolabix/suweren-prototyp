@@ -131,7 +131,7 @@ function render(isBack){
  const top=getComputedStyle($('.status')).display!=='none'?50:6;
  const nav=root?`<div class="nav sw-tnav"><button id="swDocs">Dokumenty</button><b aria-current="page">Prawo</b></div>`
   :`<div class="nav"><button class="back" id="swBack">${ico('back')}Wróć</button><b>${scr.title}</b><span></span></div>`;
- sheet.innerHTML=`<div style="height:${top}px;flex:none"></div>${nav}<div class="body">${guideHTML()}<div class="sw-screen${isBack?' back':''}">${scr.html}</div></div>${scr.foot?`<div class="sw-foot">${scr.foot}</div>`:''}`;
+ sheet.innerHTML=`<div style="height:${top}px;flex:none"></div>${nav}<div class="body">${guideHTML()}<div class="sw-screen${isBack?' sw-back':''}">${scr.html}</div></div>${scr.foot?`<div class="sw-foot">${scr.foot}</div>`:''}`;
  sheet.classList.toggle('has-foot',!!scr.foot);
  if(root)$('#swDocs').onclick=close;else $('#swBack').onclick=back;
  sheet.querySelector('.body').scrollTop=0;
@@ -151,16 +151,50 @@ function bs(title,html,bind){bsEl.querySelector('#swBsH').textContent=title;cons
 function closeBs(){bsEl.classList.remove('on')}
 const thinking=async(bb,label)=>{bb.innerHTML=`<div class="sw-think">${aiTag()}<span>${label}</span><div class="typing"><i></i><i></i><i></i></div></div>`;await sleep(1300)};
 
-/* ---------- jury guide: three steps through the whole journey ---------- */
-const GUIDE=[
- {t:'Poprawka z Bielikiem',h:'Dotknij <b>Poprawka</b> na dole, wybierz przykład i opublikuj nową wersję projektu.',go:()=>openAt('projekt',{pid:'wspolnoty'})},
- {t:'Zbiórka zgodna z ustawą',h:'Dotknij <b>Poprzyj</b>: aplikacja przygotuje kartę do podpisu, a obok pokaże podpis w aplikacji jako postulat.',go:()=>openAt('projekt',{pid:'parking'})},
- {t:'Projekt w Sejmie',h:'142 906 podpisów i termin I czytania. Dotknij <b>Obserwuj</b>, a aplikacja powiadomi Cię o głosowaniu.',go:()=>openAt('projekt',{pid:'aed'})},
- {t:'Nowy pomysł bez duplikatów',h:'Dotknij <b>Zgłoś projekt ustawy</b>: Bielik sprawdzi, czy ktoś nie pisze już podobnego projektu.',go:()=>openAt('lista')}];
-let gStep=0;
-function guide(n){gStep=n;closeBs();if(n)GUIDE[n-1].go();else if(stack.length)render()}
-function guideHTML(){if(!gStep)return '';const g=GUIDE[gStep-1];
- return `<div class="sw-guide" role="note"><span class="n">${gStep}/${GUIDE.length}</span><div class="tx"><b>${g.t}</b><small>${g.h}</small></div><div class="bt"><button class="go" data-g="${gStep<GUIDE.length?gStep+1:0}">${gStep<GUIDE.length?'Dalej':'Koniec'}</button><button class="x" data-g="0" aria-label="Zakończ pokaz">${ico('x')}</button></div></div>`}
+/* ---------- interactive tour: highlights what to tap and waits until the user taps it ---------- */
+const CH=['Poprawka z Bielikiem','Zbiórka zgodna z ustawą','Projekt w Sejmie','Nowy pomysł bez duplikatów'];
+const TOUR=[
+ {ch:0,sel:'.sw-tabp',t:'Zakładka Prawo',h:'Obywatelskie projekty ustaw mają własną zakładkę obok dokumentów. Dotknij jej.'},
+ {ch:0,sel:'#sw .sw-proj[data-p="wspolnoty"]',t:'Projekt pisany wspólnie',h:'Ten projekt ma 14 wersji od obywateli. Otwórz go.'},
+ {ch:0,sel:'#sw .sw-kpi',info:true,t:'Stan projektu w jednym rzędzie',h:'Deklaracje prowadzącej wersji, jej ocena w rankingu i liczba wszystkich wersji.'},
+ {ch:0,sel:'#sw .sw-foot .am',t:'Zaproponuj poprawkę',h:'Dotknij <b>Poprawka</b>. Piszesz zwykłymi słowami, a Bielik zapisuje to językiem ustawy.'},
+ {ch:0,sel:'.sw-bs.on .sw-opt',t:'Wybierz propozycję',h:'Na przykład: zmiana głosu do końca głosowania.'},
+ {ch:0,sel:'.sw-bs.on [data-k="pub"]',t:'Sprawdź i opublikuj',h:'Bielik pokazał zmienione przepisy. Opublikuj nową wersję; potwierdzisz ją Face ID.'},
+ {ch:0,sel:'#sw .sw-vrow.hl',info:true,t:'Twoja wersja w drzewie',h:'Nowa gałąź wyrasta z prowadzącej wersji. Ranking oceni ją, gdy zagłosuje więcej osób.'},
+ {ch:1,go:()=>openAt('projekt',{pid:'parking'}),sel:'#sw .sw-kpi',info:true,t:'Zbiórka podpisów',h:'Ten projekt wygrał już ranking. Komitet zbiera 100 000 podpisów na papierze, jak wymaga ustawa.'},
+ {ch:1,sel:'#sw .sw-foot .sw-primary',t:'Poprzyj projekt',h:'Dotknij <b>Poprzyj</b>. Aplikacja przygotuje kartę z Twoimi danymi.'},
+ {ch:1,sel:'.sw-bs.on [data-k="make"]',t:'Przygotuj kartę',h:'Dane bierzemy z rejestru PESEL. Potwierdzisz je Face ID.'},
+ {ch:1,sel:'.sw-bs.on .sw-print',info:true,t:'Karta do druku',h:'Drukujesz, podpisujesz odręcznie i wysyłasz do komitetu. Kod QR przyspiesza liczenie kart.'},
+ {ch:1,sel:'.sw-bs.on [data-k="post"]',t:'A gdyby bez papieru?',h:'Zobacz nasz postulat: podpis w mObywatelu.'},
+ {ch:1,sel:'.sw-bs.on [data-k="sign"]',t:'Podpis w aplikacji',h:'Tak działałoby to po zmianie ustawy. Dziś taki podpis nie byłby ważny.'},
+ {ch:2,go:()=>openAt('projekt',{pid:'aed'}),sel:'#sw .sw-foot .sw-primary',t:'Projekt w Sejmie',h:'Komitet zebrał 142 906 podpisów, projekt czeka na I czytanie. Dotknij, by dostać powiadomienie o głosowaniu.'},
+ {ch:3,go:()=>openAt('lista'),sel:'#sw #swNew',t:'Twój pomysł',h:'Masz własny pomysł na zmianę prawa? Dotknij <b>Zgłoś projekt ustawy</b>.'},
+ {ch:3,sel:'.sw-bs.on .sw-opt',t:'Opisz pomysł',h:'Wybierz przykład. Bielik sprawdzi, czy ktoś nie pisze już podobnego projektu.'},
+ {ch:3,sel:'.sw-bs.on .sw-bielik',info:true,t:'Bez duplikatów',h:'Bielik znalazł podobny projekt: lepiej dołączyć do niego, niż rozpraszać głosy. To koniec pokazu, dalej rozglądaj się sam.'}];
+let gStep=0,tStep=-1,tEl=null,tSeen=null,tRAF=0,tWait=0;
+const tour=document.createElement('div');tour.className='sw-tour';tour.innerHTML='<div class="ring"></div><div class="tip" role="dialog" aria-live="polite"></div>';app.append(tour);
+const ring=tour.querySelector('.ring'),tip=tour.querySelector('.tip');
+function guide(n){if(n)startTour();else stopTour()}
+function startTour(){closeBs();const home=!sheet.classList.contains('on')&&!app.classList.contains('chatting')&&!app.classList.contains('menu');
+ gStep=1;tour.classList.add('on');if(!home)openAt('lista');tGo(home?0:1)}
+function stopTour(){gStep=tStep=-1;gStep=0;tEl=null;tour.classList.remove('on','wait','lost');cancelAnimationFrame(tRAF);if(sheet.classList.contains('on'))refresh()}
+function tGo(i){if(i>=TOUR.length)return stopTour();tStep=i;tEl=tSeen=null;tWait=performance.now();const s=TOUR[i];if(s.go){closeBs();s.go()}
+ tip.innerHTML=`<div class="hd"><span class="n">${s.ch+1}/${CH.length}</span><small>${CH[s.ch]}</small><button class="x" aria-label="Zakończ samouczek">${ico('x')}</button></div><b>${s.t}</b><p>${s.h}</p>${s.info?`<button class="go">${i===TOUR.length-1?'Zakończ':'Dalej'}</button>`:`<span class="tap">Dotknij podświetlonego miejsca</span>`}<button class="resume">Wróć do samouczka</button>`;
+ tip.querySelector('.x').onclick=stopTour;const g=tip.querySelector('.go');if(g)g.onclick=()=>tGo(i+1);
+ tip.querySelector('.resume').onclick=()=>{let k=i;while(k>0&&!TOUR[k].go&&TOUR[k].ch===s.ch)k--;if(k===0&&sheet.classList.contains('on'))k=1;if(k===1)openAt('lista');tGo(k)};
+ tour.classList.add('wait');tour.classList.remove('lost');cancelAnimationFrame(tRAF);tRAF=requestAnimationFrame(tLoop)}
+const shown=e=>{const r=e.getBoundingClientRect(),cs=getComputedStyle(e);return r.width>0&&r.height>0&&cs.visibility!=='hidden'&&!e.closest('.sheet.sw:not(.on),.sw-bs:not(.on)')};
+function tLoop(){if(tStep<0)return;const s=TOUR[tStep],e=[...document.querySelectorAll(s.sel)].find(shown);
+ if(e){if(e!==tSeen){tSeen=e;const sc=e.closest('.body,.bb');if(sc){const r=e.getBoundingClientRect(),q=sc.getBoundingClientRect();if(r.top<q.top+8||r.bottom>q.bottom-8)e.scrollIntoView({block:'center',behavior:'smooth'})}}
+  tEl=e;tour.classList.remove('wait','lost');place(e)}
+ else{tEl=null;tour.classList.add('wait');if(performance.now()-tWait>2500)tour.classList.add('lost')}
+ tRAF=requestAnimationFrame(tLoop)}
+function place(e){const A=app.getBoundingClientRect(),k=A.width/app.offsetWidth||1,r=e.getBoundingClientRect();
+ const x=(r.left-A.left)/k,y=(r.top-A.top)/k,w=r.width/k,h=r.height/k,pad=6,H=app.offsetHeight,th=tip.offsetHeight;
+ const W=app.offsetWidth,l=Math.max(3,x-pad),rr=Math.min(W-3,x+w+pad);Object.assign(ring.style,{left:l+'px',top:y-pad+'px',width:rr-l+'px',height:h+2*pad+'px'});
+ let ty=y+h/2<H*.5?y+h+pad+12:y-pad-12-th;tip.style.top=Math.max(54,Math.min(H-th-16,ty))+'px';tip.style.bottom='auto'}
+document.addEventListener('click',e=>{if(tStep<0)return;const s=TOUR[tStep];if(!s.info&&tEl&&tEl.contains(e.target)){const i=tStep;setTimeout(()=>{if(tStep===i)tGo(i+1)},30)}},true);
+function guideHTML(){return ''}
 
 /* ---------- building blocks ---------- */
 const FAZA={tworzenie:'Tworzenie wersji',zbiorka:'Zbiórka podpisów',sejm:'W Sejmie'};
@@ -466,17 +500,18 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(bsEl.class
  <p>Albo wejdź sam w zakładkę <b>Prawo</b> obok „Dokumenty”. Pokaż jako: ${Object.values(OSOBY).map(o=>`<button data-o="${o.id}">${o.imie}</button>`).join(' · ')}</p>
  <div class="disc">Koncepcja na mObywatel Challenge, zbudowana na otwartym prototypie mObywatel.ai (licencja MIT, © Janusz Cieszyński). Nie jest to oficjalna aplikacja mObywatel ani usługa administracji publicznej. Osoby, projekty i liczby głosów są przykładowe. Teksty oznaczone „Bielik” wygenerował polski model językowy Bielik 11B (SpeakLeash).</div>`;
  document.body.prepend(a);a.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>zmienOsobe(b.dataset.o));a.querySelector('#swAsideGo').onclick=()=>guide(1)}
-// short intro for anyone without the desktop side panel (phones, narrow laptops); shown once per browser
-{let seen=false;try{seen=localStorage.getItem('swIntro')==='1'}catch(e){}
- if(!seen&&!/[?&](suweren|pokaz)=1/.test(location.search)&&!matchMedia('(min-width:1100px)').matches){
+// on start: ask whether to walk through the tour (once per browser tab, on every screen size)
+{let seen=false;try{seen=sessionStorage.getItem('swIntro')==='1'}catch(e){}
+ if(!seen&&!/[?&](suweren|pokaz)=1/.test(location.search)){
   const x=document.createElement('div');x.className='sw-intro';x.setAttribute('role','dialog');x.setAttribute('aria-modal','true');x.setAttribute('aria-labelledby','swIntroH');
   x.innerHTML=`<div class="box"><img src="assets/znak.svg" alt=""><h2 id="swIntroH">SUWEREN w mObywatelu</h2>
    <p>Obywatele wspólnie piszą projekty ustaw, głosują nad wersjami i zbierają podpisy pod inicjatywą ustawodawczą. Pomaga im polski model językowy Bielik.</p>
+   <p><b>Przeprowadzić Cię przez pokaz?</b> Będę podświetlać, co kliknąć, a Ty klikasz sam. To około 2 minut.</p>
    <p class="s">Koncepcja na mObywatel Challenge. Dane są przykładowe.</p>
-   <button class="sw-primary" id="swIntroGo">${ico('play')}Pokaz w 2 minuty</button><button class="sw-ghost wide" id="swIntroNo">Rozejrzę się sam</button></div>`;
+   <button class="sw-primary" id="swIntroGo">${ico('play')}Tak, przeprowadź mnie</button><button class="sw-ghost wide" id="swIntroNo">Nie, rozejrzę się sam</button></div>`;
   app.append(x);requestAnimationFrame(()=>x.classList.add('on'));
-  const done=()=>{try{localStorage.setItem('swIntro','1')}catch(e){}x.classList.remove('on');setTimeout(()=>x.remove(),300)};
-  x.querySelector('#swIntroGo').onclick=()=>{done();guide(1)};x.querySelector('#swIntroNo').onclick=done;
+  const done=()=>{try{sessionStorage.setItem('swIntro','1')}catch(e){}x.classList.remove('on');setTimeout(()=>x.remove(),300)};
+  x.querySelector('#swIntroGo').onclick=()=>{done();setTimeout(()=>guide(1),320)};x.querySelector('#swIntroNo').onclick=done;
  }}
 // static hosting has no server: hide the reference prototype's features that need one (data transfer by "znak", QR scan)
 setTimeout(()=>{if(!window.AGENT_INFO)app.classList.add('sw-static')},1500);
