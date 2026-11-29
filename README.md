@@ -38,6 +38,6 @@ python3 -I narzedzia/zbuduj_dane.py
 
 ## Licencje
 
-Kod prototypu bazowego: MIT (`prototyp/LICENSE-mobywatel-ai.txt`). Godło, logo i oznaczenia mObywatela,
+Moduł SUWEREN, narzędzia i grafiki: MIT, © Piotr Łaba (`LICENSE`). Kod prototypu bazowego: MIT, © Janusz Cieszyński (`prototyp/LICENSE-mobywatel-ai.txt`). Godło, logo i oznaczenia mObywatela,
 wygląd dokumentów i zdjęcia osób z prototypu bazowego zostały usunięte i zastąpione własnymi grafikami.
 Teksty ustaw cytowane w danych to akty normatywne (art. 4 ustawy o prawie autorskim).
