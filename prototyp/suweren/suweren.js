@@ -381,15 +381,26 @@ function bsIdea(){
   <button class="sw-opt" data-i="1"><b>Głosowanie wspólnoty w aplikacji</b><small>„${IDEA}”</small><em>Sprawdź podobne projekty ›</em></button>
   <p class="sw-hint s">W pokazie Bielik pracuje na przygotowanym przykładzie.</p>`,bb=>on(bb,'.sw-opt',()=>ideaCheck(bb)));
 }
-async function ideaCheck(bb){
- await thinking(bb,'Bielik szuka podobnych projektów…');
+async function ideaCheck(bb){await thinking(bb,'Bielik szuka podobnych projektów…');ideaResult(bb)}
+function ideaResult(bb){
  const p=wsp();
  bb.innerHTML=`<div class="sw-bielik">${aiTag()}<p>${D.dedup.odpowiedz.replace(/"([^"]+)"/g,'„$1”')}</p></div>${projCard(p)}
   <button class="sw-primary" data-k="amend">${ico('pen')}Zaproponuj w nim poprawkę</button>
   <button class="sw-ghost wide" data-k="new">Mimo to załóż nowy projekt</button>`;
+ bb.scrollTop=0;
  on(bb,'.sw-proj',()=>{closeBs();open('projekt',{pid:p.id})});
  on(bb,'[data-k="amend"]',()=>{openAt('projekt',{pid:p.id});bsAmend()});
- on(bb,'[data-k="new"]',(d,b)=>{b.outerHTML=`<p class="sw-hint">Nowy projekt zakładasz w trzech krokach: opisujesz problem, Bielik pomaga napisać pierwszą wersję przepisu, a Ty wybierasz zmienianą ustawę. Przed publikacją jeszcze raz pokażemy podobne projekty, żeby głosy się nie rozproszyły.</p>`});
+ on(bb,'[data-k="new"]',()=>ideaNew(bb));
+}
+// the full "new bill" wizard is out of the demo's scope: show its three steps and lead back
+function ideaNew(bb){
+ bb.innerHTML=`<p class="sw-hint">Nowy projekt powstaje w trzech krokach:</p>
+  <div class="sw-card2" style="margin-top:10px">${steps([['Opisujesz problem','zwykłymi słowami, jak sąsiadowi','on'],['Bielik pisze pierwszą wersję przepisu','Ty wybierasz, którą ustawę zmieniasz',''],['Jeszcze raz pokazujemy podobne projekty','żeby głosy się nie rozproszyły; potem publikacja','']])}</div>
+  <p class="sw-warn">${ico('info')}<span>W pokazie kreator nowego projektu kończy się tutaj. Twój pomysł ma już swój projekt, więc szybciej zmienisz prawo, dopisując do niego poprawkę.</span></p>
+  <div class="sw-two"><button class="sw-ghost" data-k="back">Wróć</button><button class="sw-primary" data-k="amend">${ico('pen')}Dopisz poprawkę</button></div>`;
+ bb.scrollTop=0;
+ on(bb,'[data-k="back"]',()=>ideaResult(bb));
+ on(bb,'[data-k="amend"]',()=>{openAt('projekt',{pid:'wspolnoty'});bsAmend()});
 }
 
 /* ---------- amendment: plain words -> statute language (Bielik) -> new version ---------- */
