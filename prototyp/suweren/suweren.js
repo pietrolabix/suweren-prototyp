@@ -171,6 +171,15 @@ const TOUR=[
  {ch:3,go:()=>openAt('lista'),sel:'#sw #swNew',t:'Twój pomysł',h:'Masz własny pomysł na zmianę prawa? Dotknij <b>Zgłoś projekt ustawy</b>.'},
  {ch:3,sel:'.sw-bs.on .sw-opt',t:'Opisz pomysł',h:'Wybierz przykład. Bielik sprawdzi, czy ktoś nie pisze już podobnego projektu.'},
  {ch:3,sel:'.sw-bs.on .sw-bielik',info:true,t:'Bez duplikatów',h:'Bielik znalazł podobny projekt: lepiej dołączyć do niego, niż rozpraszać głosy. To koniec pokazu, dalej rozglądaj się sam.'}];
+// where each step lives: rebuild that screen (and bottom sheet) and return the step to resume at
+const atP=pid=>openAt('projekt',{pid});
+const RE=[()=>(openAt('lista'),1),()=>(openAt('lista'),1),()=>(atP('wspolnoty'),2),()=>(atP('wspolnoty'),3),
+ ()=>(atP('wspolnoty'),bsAmend(),4),()=>(atP('wspolnoty'),bsAmend(),4),
+ ()=>{const p=wsp(),m=p.wersje.find(v=>v.mine);if(!m){atP('wspolnoty');return 3}openAt('wersje',{pid:p.id,widok:'drzewo',hl:m.id});return 6},
+ ()=>7,()=>(atP('parking'),8),()=>(atP('parking'),bsKarta('dane'),9),
+ ()=>{atP('parking');if(!SWV.parking.karta){bsKarta('dane');return 9}bsKarta('karta');return 10},
+ ()=>{atP('parking');if(!SWV.parking.karta){bsKarta('dane');return 9}bsKarta('karta');return 11},
+ ()=>(atP('parking'),bsKarta('postulat'),12),()=>13,()=>(openAt('lista'),14),()=>(openAt('lista'),bsIdea(),15),()=>(openAt('lista'),bsIdea(),15)];
 let gStep=0,tStep=-1,tEl=null,tSeen=null,tRAF=0,tWait=0;
 const tour=document.createElement('div');tour.className='sw-tour';tour.innerHTML='<div class="ring"></div><div class="tip" role="dialog" aria-live="polite"></div>';app.append(tour);
 const ring=tour.querySelector('.ring'),tip=tour.querySelector('.tip');
@@ -179,15 +188,20 @@ function startTour(){closeBs();const home=!sheet.classList.contains('on')&&!app.
  gStep=1;tour.classList.add('on');if(!home)openAt('lista');tGo(home?0:1)}
 function stopTour(){gStep=tStep=-1;gStep=0;tEl=null;tour.classList.remove('on','wait','lost');cancelAnimationFrame(tRAF);if(sheet.classList.contains('on'))refresh()}
 function tGo(i){if(i>=TOUR.length)return stopTour();tStep=i;tEl=tSeen=null;tWait=performance.now();const s=TOUR[i];if(s.go){closeBs();s.go()}
- tip.innerHTML=`<div class="hd"><span class="n">${s.ch+1}/${CH.length}</span><small>${CH[s.ch]}</small><button class="x" aria-label="Zakończ samouczek">${ico('x')}</button></div><b>${s.t}</b><p>${s.h}</p>${s.info?`<button class="go">${i===TOUR.length-1?'Zakończ':'Dalej'}</button>`:`<span class="tap">Dotknij podświetlonego miejsca</span>`}<button class="resume">Wróć do samouczka</button>`;
+ tip.innerHTML=`<div class="hd"><span class="n">${s.ch+1}/${CH.length}</span><small>${CH[s.ch]}</small><button class="x" aria-label="Zakończ samouczek">${ico('x')}</button></div><b>${s.t}</b><p>${s.h}</p>${s.info?`<button class="go">${i===TOUR.length-1?'Zakończ':'Dalej'}</button>`:`<span class="tap">Dotknij podświetlonego miejsca</span>`}<p class="lostm">Ten krok jest na innym ekranie.</p><button class="resume">Wróć do samouczka</button>`;
  tip.querySelector('.x').onclick=stopTour;const g=tip.querySelector('.go');if(g)g.onclick=()=>tGo(i+1);
- tip.querySelector('.resume').onclick=()=>{let k=i;while(k>0&&!TOUR[k].go&&TOUR[k].ch===s.ch)k--;if(k===0&&sheet.classList.contains('on'))k=1;if(k===1)openAt('lista');tGo(k)};
+ tip.querySelector('.resume').onclick=()=>{closeBs();tGo(RE[i]())};
  tour.classList.add('wait');tour.classList.remove('lost');cancelAnimationFrame(tRAF);tRAF=requestAnimationFrame(tLoop)}
-const shown=e=>{const r=e.getBoundingClientRect(),cs=getComputedStyle(e);return r.width>0&&r.height>0&&cs.visibility!=='hidden'&&!e.closest('.sheet.sw:not(.on),.sw-bs:not(.on)')};
+const shown=e=>{const r=e.getBoundingClientRect(),cs=getComputedStyle(e);if(!(r.width>0&&r.height>0)||cs.visibility==='hidden'||+cs.opacity<.5)return false;
+ if(e.closest('.sheet.sw:not(.on),.sw-bs:not(.on)'))return false;
+ if(bsEl.classList.contains('on')&&!bsEl.contains(e))return false;
+ if(sheet.classList.contains('on')&&!sheet.contains(e)&&!bsEl.contains(e))return false;
+ if(app.classList.contains('chatting')&&!sheet.contains(e)&&!bsEl.contains(e))return false;
+ return !document.querySelector('.sw-intro')&&!$('#faceid').classList.contains('on')};
 function tLoop(){if(tStep<0)return;const s=TOUR[tStep],e=[...document.querySelectorAll(s.sel)].find(shown);
  if(e){if(e!==tSeen){tSeen=e;const sc=e.closest('.body,.bb');if(sc){const r=e.getBoundingClientRect(),q=sc.getBoundingClientRect();if(r.top<q.top+8||r.bottom>q.bottom-8)e.scrollIntoView({block:'center',behavior:'smooth'})}}
   tEl=e;tour.classList.remove('wait','lost');place(e)}
- else{tEl=null;tour.classList.add('wait');if(performance.now()-tWait>2500)tour.classList.add('lost')}
+ else{tEl=null;tour.classList.add('wait');if(performance.now()-tWait>2000)tour.classList.add('lost')}
  tRAF=requestAnimationFrame(tLoop)}
 function place(e){const A=app.getBoundingClientRect(),k=A.width/app.offsetWidth||1,r=e.getBoundingClientRect();
  const x=(r.left-A.left)/k,y=(r.top-A.top)/k,w=r.width/k,h=r.height/k,pad=6,H=app.offsetHeight,th=tip.offsetHeight;

@@ -376,6 +376,8 @@
 .sw-tour .tip .resume{display:none;margin-top:10px;width:100%;height:42px;border-radius:12px;background:var(--ink);color:#fff;font-size:15px;font-weight:600}
 .sw-tour.wait .ring{opacity:0}
 .sw-tour.wait:not(.lost) .tip{opacity:0;pointer-events:none}
-.sw-tour.lost .tip{top:auto!important;bottom:24px}
+.sw-tour.lost .tip{top:auto!important;bottom:24px!important}
 .sw-tour.lost .tip .resume{display:block}
+.sw-tour .tip .lostm{display:none;color:var(--warn);font-weight:600}
+.sw-tour.lost .tip .lostm{display:block}
 .sw-tour.lost .tip .tap,.sw-tour.lost .tip .go{display:none}
