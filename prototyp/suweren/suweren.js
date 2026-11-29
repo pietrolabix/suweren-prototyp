@@ -158,7 +158,7 @@ const TOUR=[
  {ch:0,sel:'#sw .sw-proj[data-p="wspolnoty"]',t:'Projekt pisany wspólnie',h:'Ten projekt ma 14 wersji od obywateli. Otwórz go.'},
  {ch:0,sel:'#sw .sw-kpi',info:true,t:'Stan projektu w jednym rzędzie',h:'Deklaracje prowadzącej wersji, jej ocena w rankingu i liczba wszystkich wersji.'},
  {ch:0,sel:'#sw .sw-foot .am',t:'Zaproponuj poprawkę',h:'Dotknij <b>Poprawka</b>. Piszesz zwykłymi słowami, a Bielik zapisuje to językiem ustawy.'},
- {ch:0,sel:'.sw-bs.on .sw-opt',t:'Wybierz propozycję',h:'Na przykład: zmiana głosu do końca głosowania.'},
+ {ch:0,sel:'.sw-bs.on .sw-opt',t:'Wybierz propozycję',h:'W tej wersji pokazu Bielik nie jest podłączony na żywo, więc wybierasz gotowy przykład z odpowiedzią nagraną wcześniej. W pełnej wersji wpiszesz tu własną propozycję.'},
  {ch:0,sel:'.sw-bs.on [data-k="pub"]',t:'Sprawdź i opublikuj',h:'Bielik pokazał zmienione przepisy. Opublikuj nową wersję; potwierdzisz ją Face ID.'},
  {ch:0,sel:'#sw .sw-vrow.hl',info:true,t:'Twoja wersja w drzewie',h:'Nowa gałąź wyrasta z prowadzącej wersji. Ranking oceni ją, gdy zagłosuje więcej osób.'},
  {ch:1,go:()=>openAt('projekt',{pid:'parking'}),sel:'#sw .sw-kpi',info:true,t:'Zbiórka podpisów',h:'Ten projekt wygrał już ranking. Komitet zbiera 100 000 podpisów na papierze, jak wymaga ustawa.'},
@@ -169,8 +169,8 @@ const TOUR=[
  {ch:1,sel:'.sw-bs.on [data-k="sign"]',t:'Podpis w aplikacji',h:'Tak działałoby to po zmianie ustawy. Dziś taki podpis nie byłby ważny.'},
  {ch:2,go:()=>openAt('projekt',{pid:'aed'}),sel:'#sw .sw-foot .sw-primary',t:'Projekt w Sejmie',h:'Komitet zebrał 142 906 podpisów, projekt czeka na I czytanie. Dotknij, by dostać powiadomienie o głosowaniu.'},
  {ch:3,go:()=>openAt('lista'),sel:'#sw #swNew',t:'Twój pomysł',h:'Masz własny pomysł na zmianę prawa? Dotknij <b>Zgłoś projekt ustawy</b>.'},
- {ch:3,sel:'.sw-bs.on .sw-opt',t:'Opisz pomysł',h:'Wybierz przykład. Bielik sprawdzi, czy ktoś nie pisze już podobnego projektu.'},
- {ch:3,sel:'.sw-bs.on .sw-bielik',info:true,t:'Bez duplikatów',h:'Bielik znalazł podobny projekt: lepiej dołączyć do niego, niż rozpraszać głosy. To koniec pokazu, dalej rozglądaj się sam.'}];
+ {ch:3,sel:'.sw-bs.on .sw-opt',t:'Opisz pomysł',h:'Wybierz pierwszy przykład: Bielik sprawdzi, czy ktoś nie pisze już podobnego projektu. Bez Bielika na żywo wybierasz gotowe pomysły; w pełnej wersji wpiszesz własny.'},
+ {ch:3,sel:'.sw-bs.on .sw-bielik',info:true,t:'Bez duplikatów',h:'Bielik znalazł podobny projekt: lepiej dołączyć do niego, niż rozpraszać głosy. Drugi pomysł z listy przejdzie aż do publikacji nowego projektu. To koniec pokazu, dalej rozglądaj się sam.'}];
 // where each step lives: rebuild that screen (and bottom sheet) and return the step to resume at
 const atP=pid=>openAt('projekt',{pid});
 const RE=[()=>(openAt('lista'),1),()=>(openAt('lista'),1),()=>(atP('wspolnoty'),2),()=>(atP('wspolnoty'),3),
@@ -217,7 +217,7 @@ const stepper=f=>{const i=PH.indexOf(f);return `<ol class="sw-stepper" aria-labe
 const kpi=cells=>`<div class="sw-kpi" style="grid-template-columns:repeat(${cells.length},1fr)">${cells.map(c=>{const tag=c.go?'button':'div';return `<${tag} class="c"${c.go?` data-r="${c.go}"`:''}><b>${c.v}</b>${c.bar!=null?`<span class="mb ${c.cls||''}"><span style="width:${Math.min(100,c.bar)}%"></span></span>`:''}<small>${c.l}${c.go?' ›':''}</small></${tag}>`}).join('')}</div>`;
 const rowsH=list=>`<div class="sw-rows">${list.map(([id,label,sub])=>`<button data-r="${id}"><span>${label}${sub?`<small>${sub}</small>`:''}</span>${ico('chev')}</button>`).join('')}</div>`;
 const more=(label,html)=>`<details class="sw-more"><summary>${label}${ico('chev')}</summary><div class="in">${html}</div></details>`;
-const bielikMore=p=>more(`${ico('spark')}Pełne streszczenie od Bielika`,`<p>${p.streszczenie.replace(/\n+/g,' ')}</p><small>Tekst wygenerował polski model językowy Bielik 11B. Może zawierać błędy.</small>`);
+const bielikMore=p=>!p.streszczenie?'':more(`${ico('spark')}Pełne streszczenie od Bielika`,`<p>${p.streszczenie.replace(/\n+/g,' ')}</p><small>Tekst wygenerował polski model językowy Bielik 11B. Może zawierać błędy.</small>`);
 const head=p=>`${stepper(p.faza)}<div class="sw-meta">${p.kategoria} · ${p.akt.replace(/^(Obywatelski )?[Pp]rojekt ustawy /,'ustawa ')}</div><h2>${p.tytul}</h2><p class="sw-you">${p.dla_ciebie}</p>`;
 const dl=list=>`<dl class="sw-dl">${list.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 const nrSpan=(c,v)=>`<span class="nr" style="background:${c.bg};color:${c.ink}">${v.nr}</span>`;
@@ -257,19 +257,19 @@ const SCREENS={
    <p class="sw-disc">Koncepcja na mObywatel Challenge, nie oficjalna aplikacja. Projekty, osoby i głosy są przykładowe (symulacja 118 tys. głosujących).</p>`,
    bind(r){on(r,'.sw-pills button',d=>{cur().args={filtr:d.f};refresh()});on(r,'.sw-proj',d=>open('projekt',{pid:d.p}));r.querySelector('#swNew').onclick=()=>bsIdea();on(r,'[data-r="jak"]',()=>open('jak'))}};
  },
- projekt({pid,tryb='zmiana'}){
-  const p=proj(pid);if(p.faza==='zbiorka')return projZbiorka(p);if(p.faza==='sejm')return projSejm(p);
-  const b=best(p),ust1=b.jednostki[2].replace(/^„|”;?$/g,''),mine=Object.keys(SWV[pid]).filter(k=>ver(p,k)).length;
+ projekt({pid,tryb}){
+  const p=proj(pid);if(p.faza==='zbiorka')return projZbiorka(p);if(p.faza==='sejm')return projSejm(p);tryb=tryb||(p.obecnie?'zmiana':'calosc');
+  const b=best(p),hasDiff=!!p.obecnie,ust1=hasDiff?b.jednostki[2].replace(/^„|”;?$/g,''):'',mine=Object.keys(SWV[pid]).filter(k=>ver(p,k)).length;
   return {title:'Projekt ustawy',html:`
    ${head(p)}${bielikMore(p)}
    ${kpi([{v:fmt(b.za),l:`z ${fmt(p.prog)} deklaracji`,bar:b.za/p.prog*100,cls:'tworzenie'},{v:`${Math.round(b.wynik*100)}<em>/100</em>`,l:`ocena wersji ${b.nr}`},{v:p.wersje.length,l:'wersji',go:'wersje'}])}
    <section class="sw-leadv"><div class="hd"><span class="sw-pill best">★ prowadzi</span><b>Wersja ${b.nr}: ${b.tytul}</b><small>${b.autor} · ${dataPL(b.data)}</small></div>
-    <div class="sw-tabs" role="tablist"><button data-t="zmiana" class="${tryb==='zmiana'?'on':''}" role="tab" aria-selected="${tryb==='zmiana'}">Zmiana w art. 23</button><button data-t="calosc" class="${tryb==='calosc'?'on':''}" role="tab" aria-selected="${tryb==='calosc'}">Cały projekt</button></div>
+    ${hasDiff?`<div class="sw-tabs" role="tablist"><button data-t="zmiana" class="${tryb==='zmiana'?'on':''}" role="tab" aria-selected="${tryb==='zmiana'}">Zmiana w art. 23</button><button data-t="calosc" class="${tryb==='calosc'?'on':''}" role="tab" aria-selected="${tryb==='calosc'}">Cały projekt</button></div>`:''}
     ${tryb==='zmiana'?lawHTML(diff(p.obecnie,ust1))+`<div class="sw-legend"><span><i class="ins"></i>dodane</span><span><i class="del"></i>usunięte</span><span>wobec obowiązującego art. 23 ust. 1</span></div>`:plainLaw(b.jednostki)}
    </section>
-   ${rowsH([['wersje','Wersje i ranking',`${p.wersje.length} wersji · głosowałaś na ${mine}`.replace('głosowałaś',rz('głosowałaś','głosowałeś'))],['cmp','Porównaj dwie wersje','przez ich wspólnego przodka'],['droga','Droga do Sejmu','120 000 deklaracji, komitet, 100 000 podpisów'],['jak','Jak liczymy ranking','algorytm NRA, jak w MVP SUWEREN']])}
-   <p class="sw-disc">Liczby głosów pochodzą z symulacji, ranking liczy ten sam algorytm co działające MVP.</p>`,
-   foot:voteFoot(p,b,true),
+   ${rowsH([['wersje','Wersje i ranking',`${p.wersje.length} wersji · głosowałaś na ${mine}`.replace('głosowałaś',rz('głosowałaś','głosowałeś'))],...(p.wersje.length>1?[['cmp','Porównaj dwie wersje','przez ich wspólnego przodka']]:[]),['droga','Droga do Sejmu','120 000 deklaracji, komitet, 100 000 podpisów'],['jak','Jak liczymy ranking','algorytm NRA, jak w MVP SUWEREN']])}
+   ${p.nowy?'':'<p class="sw-disc">Liczby głosów pochodzą z symulacji, ranking liczy ten sam algorytm co działające MVP.</p>'}`,
+   foot:voteFoot(p,b,p.id==='wspolnoty'),
    bind(r){bindVote(r,p);on(r,'.sw-tabs button',d=>{cur().args.tryb=d.t;refresh()});on(r,'[data-a="pop"]',()=>bsAmend());
     on(r,'[data-r]',d=>({wersje:()=>open('wersje',{pid}),cmp:()=>open('porownaj',{pid,a:b.id,b:p.obiecujaca&&p.obiecujaca!==b.id?p.obiecujaca:(b.rodzic||b.id)}),droga:()=>bsDroga(p),jak:()=>open('jak')})[d.r]())}};
  },
@@ -376,40 +376,54 @@ function bsVersion(p,v){
 
 /* ---------- new idea: duplicate check by Bielik ---------- */
 const IDEA='Chcę, żeby wspólnota mieszkaniowa mogła głosować nad uchwałami w aplikacji, a nie tylko na zebraniach.';
+// a fresh idea with no similar bill; its draft is a hand-written example (labelled as such), not Bielik output
+const NOWY={id:'woda',tytul:'Darmowa woda z kranu w restauracjach',opis:'Chcę, żeby w restauracji można było za darmo dostać wodę z kranu, tak jak w wielu krajach Europy.',
+ kategoria:'Konsumenci',akt:'Projekt ustawy o nieodpłatnym udostępnianiu wody pitnej w lokalach gastronomicznych',dla_ciebie:'W restauracji poprosisz o wodę z kranu i nie zapłacisz za nią.',
+ jednostki:['Art. 1. 1. Przedsiębiorca prowadzący lokal gastronomiczny, w którym podaje się posiłki lub napoje do spożycia na miejscu, udostępnia na żądanie klienta nieodpłatnie wodę z wewnętrznej instalacji wodociągowej.','2. Obowiązek, o którym mowa w ust. 1, nie dotyczy lokalu, w którym woda z instalacji nie spełnia wymagań dla wody przeznaczonej do spożycia przez ludzi.','3. Informację o możliwości otrzymania wody, o której mowa w ust. 1, umieszcza się w karcie menu.','Art. 2. Ustawa wchodzi w życie po upływie 6 miesięcy od dnia ogłoszenia.']};
 function bsIdea(){
- bs('Zgłoś projekt ustawy',`<p class="sw-hint">Najpierw sprawdzimy, czy ktoś nie pisze już podobnego projektu: razem łatwiej zebrać 100 000 podpisów.</p>
-  <button class="sw-opt" data-i="1"><b>Głosowanie wspólnoty w aplikacji</b><small>„${IDEA}”</small><em>Sprawdź podobne projekty ›</em></button>
-  <p class="sw-hint s">W pokazie Bielik pracuje na przygotowanym przykładzie.</p>`,bb=>on(bb,'.sw-opt',()=>ideaCheck(bb)));
+ const done=proj(NOWY.id);
+ bs('Zgłoś projekt ustawy',`<p class="sw-hint">Opisz pomysł jednym zdaniem. Najpierw sprawdzimy, czy ktoś nie pisze już podobnego projektu: razem łatwiej zebrać 100 000 podpisów.</p>
+  <button class="sw-opt" data-i="dup"><b>Głosowanie wspólnoty w aplikacji</b><small>„${IDEA}”</small><em>Sprawdź podobne projekty ›</em></button>
+  <button class="sw-opt" data-i="new"><b>${NOWY.tytul}</b><small>„${NOWY.opis}”</small><em>${done?'Już opublikowany, otwórz ›':'Sprawdź podobne projekty ›'}</em></button>
+  ${OFF_IDEA}`,bb=>on(bb,'.sw-opt',d=>d.i==='dup'?ideaCheck(bb):done?(closeBs(),open('projekt',{pid:NOWY.id})):ideaFresh(bb)));
+}
+const OFF_IDEA='<div class="sw-own off"><textarea rows="2" disabled placeholder="Tu wpiszesz własny pomysł"></textarea><p class="sw-hint s">W tej wersji pokazu Bielik nie jest podłączony na żywo, więc wybierasz jeden z gotowych pomysłów. W pełnej wersji piszesz tu cokolwiek, a Bielik szuka podobnych projektów i pisze szkic przepisu.</p></div>';
+async function ideaFresh(bb){
+ bb.innerHTML=`<div class="sw-think"><span>Szukamy podobnych projektów…</span><div class="typing"><i></i><i></i><i></i></div></div>`;await sleep(1100);
+ bb.innerHTML=`<div class="sw-ok row">${ico('check')}<span><b>Nikt jeszcze nie pisze takiego projektu</b><small>Możesz założyć nowy. Krok 2 z 3: szkic przepisu.</small></span></div>
+  ${dl([['Tytuł',NOWY.tytul],['Kategoria',NOWY.kategoria],['Rodzaj','nowa ustawa']])}
+  <h3>Szkic przepisu</h3>${plainLaw(NOWY.jednostki)}
+  <p class="sw-warn">${ico('info')}<span>To przykładowy szkic przygotowany wcześniej. W pełnej wersji Bielik pisze go z Twojego opisu, a Ty poprawiasz go przed publikacją.</span></p>
+  ${dl([['Autor',autor()+' (tożsamość z mObywatela)'],['Widoczność','publiczna, imię i inicjał'],['Twój głos','za, automatycznie']])}
+  <div class="sw-two"><button class="sw-ghost" data-k="back">Wróć</button><button class="sw-primary" data-k="pub">Opublikuj projekt</button></div>`;
+ bb.scrollTop=0;
+ on(bb,'[data-k="back"]',()=>bsIdea());
+ on(bb,'[data-k="pub"]',async()=>{await faceid();publishNew()});
+}
+function publishNew(){
+ const st={na:1,aa:0,ra:0,nr:0,rr:0,ar:0},v={id:'w1',nr:1,rodzic:null,tytul:'Wersja wyjściowa',autor:autor(),data:new Date().toISOString().slice(0,10),jednostki:NOWY.jednostki,zmiana:'',stat:st,za:1,przeciw:0,wynik:score(st),tydzien:1,mine:true,_k:'na'};
+ D.projekty.unshift({id:NOWY.id,faza:'tworzenie',tytul:NOWY.tytul,krotki:NOWY.dla_ciebie,dla_ciebie:NOWY.dla_ciebie,akt:NOWY.akt,kategoria:NOWY.kategoria,streszczenie:'',prog:120000,popierajacy:1,najlepsza:'w1',obiecujaca:null,wersje:[v],nowy:true});
+ SWV[NOWY.id]={w1:1};closeBs();openAt('projekt',{pid:NOWY.id});
+ showToast(`${ico('check')}<span>Projekt opublikowany. Inni mogą teraz proponować do niego poprawki i głosować. Gdy najlepsza wersja zbierze 120 000 deklaracji, ruszy zbiórka podpisów.</span>`);
 }
 async function ideaCheck(bb){await thinking(bb,'Bielik szuka podobnych projektów…');ideaResult(bb)}
 function ideaResult(bb){
  const p=wsp();
  bb.innerHTML=`<div class="sw-bielik">${aiTag()}<p>${D.dedup.odpowiedz.replace(/"([^"]+)"/g,'„$1”')}</p></div>${projCard(p)}
   <button class="sw-primary" data-k="amend">${ico('pen')}Zaproponuj w nim poprawkę</button>
-  <button class="sw-ghost wide" data-k="new">Mimo to załóż nowy projekt</button>`;
+  <button class="sw-ghost wide" data-k="new">Mam inny pomysł</button>`;
  bb.scrollTop=0;
  on(bb,'.sw-proj',()=>{closeBs();open('projekt',{pid:p.id})});
  on(bb,'[data-k="amend"]',()=>{openAt('projekt',{pid:p.id});bsAmend()});
- on(bb,'[data-k="new"]',()=>ideaNew(bb));
+ on(bb,'[data-k="new"]',()=>bsIdea());
 }
-// the full "new bill" wizard is out of the demo's scope: show its three steps and lead back
-function ideaNew(bb){
- bb.innerHTML=`<p class="sw-hint">Nowy projekt powstaje w trzech krokach:</p>
-  <div class="sw-card2" style="margin-top:10px">${steps([['Opisujesz problem','zwykłymi słowami, jak sąsiadowi','on'],['Bielik pisze pierwszą wersję przepisu','Ty wybierasz, którą ustawę zmieniasz',''],['Jeszcze raz pokazujemy podobne projekty','żeby głosy się nie rozproszyły; potem publikacja','']])}</div>
-  <p class="sw-warn">${ico('info')}<span>W pokazie kreator nowego projektu kończy się tutaj. Twój pomysł ma już swój projekt, więc szybciej zmienisz prawo, dopisując do niego poprawkę.</span></p>
-  <div class="sw-two"><button class="sw-ghost" data-k="back">Wróć</button><button class="sw-primary" data-k="amend">${ico('pen')}Dopisz poprawkę</button></div>`;
- bb.scrollTop=0;
- on(bb,'[data-k="back"]',()=>ideaResult(bb));
- on(bb,'[data-k="amend"]',()=>{openAt('projekt',{pid:'wspolnoty'});bsAmend()});
-}
-
 /* ---------- amendment: plain words -> statute language (Bielik) -> new version ---------- */
 const wsp=()=>proj('wspolnoty'),park=()=>proj('parking');
 function bsAmend(){
  const p=wsp(),b=best(p);
  bs('Zaproponuj poprawkę',`<p class="sw-hint">Twoja zmiana trafi do wersji <b>${b.nr}: ${b.tytul}</b>, która prowadzi w rankingu. Wybierz propozycję, a Bielik zapisze ją językiem ustawy.</p>
   ${D.poprawki.map((x,i)=>`<button class="sw-opt" data-i="${i}"><b>${x.chip}</b><small>„${x.prosba}”</small></button>`).join('')}
-  ${SW.live?`<div class="sw-own"><textarea id="swOwn" rows="3" placeholder="Albo napisz własną propozycję zwykłymi słowami"></textarea><button class="sw-primary" id="swOwnGo"><span class="sw-live"></span>Zredaguj z Bielikiem (na żywo)</button></div>`:`<p class="sw-hint s">W pokazie Bielik pracuje na przygotowanych przykładach. Uruchomiona lokalnie z Bielikiem aplikacja przyjmie dowolną propozycję.</p>`}`,
+  ${SW.live?`<div class="sw-own"><textarea id="swOwn" rows="3" placeholder="Albo napisz własną propozycję zwykłymi słowami"></textarea><button class="sw-primary" id="swOwnGo"><span class="sw-live"></span>Zredaguj z Bielikiem (na żywo)</button></div>`:`<div class="sw-own off"><textarea rows="2" disabled placeholder="Tu wpiszesz własną propozycję zwykłymi słowami"></textarea><p class="sw-hint s">W tej wersji pokazu Bielik nie jest podłączony na żywo, więc wybierasz gotowy przykład z odpowiedzią nagraną wcześniej. W pełnej wersji piszesz tu cokolwiek, a Bielik redaguje to na bieżąco.</p></div>`}`,
   bb=>{on(bb,'.sw-opt',async d=>{await thinking(bb,'Bielik zapisuje poprawkę językiem ustawy…');amendReview(bb,D.poprawki[+d.i],false)});
    const g=bb.querySelector('#swOwnGo');if(g)g.onclick=()=>{const t=bb.querySelector('#swOwn').value.trim();if(t)draftLive(bb,t)}});
 }
@@ -526,8 +540,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(bsEl.class
  <div class="disc">Koncepcja na mObywatel Challenge, zbudowana na otwartym prototypie mObywatel.ai (licencja MIT, © Janusz Cieszyński). Nie jest to oficjalna aplikacja mObywatel ani usługa administracji publicznej. Osoby, projekty i liczby głosów są przykładowe. Teksty oznaczone „Bielik” wygenerował polski model językowy Bielik 11B (SpeakLeash).</div>`;
  document.body.prepend(a);a.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>zmienOsobe(b.dataset.o));a.querySelector('#swAsideGo').onclick=()=>guide(1)}
 // on start: ask whether to walk through the tour (once per browser tab, on every screen size)
-{let seen=false;try{seen=sessionStorage.getItem('swIntro')==='1'}catch(e){}
- if(!seen&&!/[?&](suweren|pokaz)=1/.test(location.search)){
+{if(!/[?&](suweren|pokaz)=1/.test(location.search)){
   const x=document.createElement('div');x.className='sw-intro';x.setAttribute('role','dialog');x.setAttribute('aria-modal','true');x.setAttribute('aria-labelledby','swIntroH');
   x.innerHTML=`<div class="box"><img src="assets/znak.svg" alt=""><h2 id="swIntroH">SUWEREN w mObywatelu</h2>
    <p>Obywatele wspólnie piszą projekty ustaw, głosują nad wersjami i zbierają podpisy pod inicjatywą ustawodawczą. Pomaga im polski model językowy Bielik.</p>
@@ -535,7 +548,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(bsEl.class
    <p class="s">Koncepcja na mObywatel Challenge. Dane są przykładowe.</p>
    <button class="sw-primary" id="swIntroGo">${ico('play')}Tak, przeprowadź mnie</button><button class="sw-ghost wide" id="swIntroNo">Nie, rozejrzę się sam</button></div>`;
   app.append(x);requestAnimationFrame(()=>x.classList.add('on'));
-  const done=()=>{try{sessionStorage.setItem('swIntro','1')}catch(e){}x.classList.remove('on');setTimeout(()=>x.remove(),300)};
+  const done=()=>{x.classList.remove('on');setTimeout(()=>x.remove(),300)};
   x.querySelector('#swIntroGo').onclick=()=>{done();setTimeout(()=>guide(1),320)};x.querySelector('#swIntroNo').onclick=done;
  }}
 // static hosting has no server: hide the reference prototype's features that need one (data transfer by "znak", QR scan)

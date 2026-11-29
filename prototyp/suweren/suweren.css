@@ -381,3 +381,17 @@
 .sw-tour .tip .lostm{display:none;color:var(--warn);font-weight:600}
 .sw-tour.lost .tip .lostm{display:block}
 .sw-tour.lost .tip .tap,.sw-tour.lost .tip .go{display:none}
+
+/* disabled free-text field in the static demo */
+.sw-own.off{margin-top:12px}
+.sw-own.off textarea{width:100%;border:0;border-radius:14px;padding:10px 12px;font:15px/20px var(--sans);background:#e9ebf0;box-shadow:inset 0 0 0 1.5px var(--hair);resize:none;color:var(--ink3)}
+.sw-own.off .sw-hint{margin-top:6px}
+.sw-ok.row{flex-direction:row;text-align:left;align-items:flex-start;gap:10px;padding:4px 2px 2px}
+.sw-ok.row>svg{width:26px;height:26px;flex:none}
+.sw-ok.row b{display:block;font-size:15.5px}
+.sw-ok.row small{display:block}
+.sw-bs h3{font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink3);margin:16px 4px 8px;font-weight:600}
+
+/* no rubber-band bar below the app on phones */
+@media (max-width:520px){html,body{overscroll-behavior:none;background:var(--bg)}}
+.sw .body,.sw-bs .bb,.msgs{overscroll-behavior:contain}
