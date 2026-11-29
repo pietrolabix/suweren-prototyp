@@ -155,11 +155,12 @@ const thinking=async(bb,label)=>{bb.innerHTML=`<div class="sw-think">${aiTag()}<
 const GUIDE=[
  {t:'Poprawka z Bielikiem',h:'Dotknij <b>Poprawka</b> na dole, wybierz przykład i opublikuj nową wersję projektu.',go:()=>openAt('projekt',{pid:'wspolnoty'})},
  {t:'Zbiórka zgodna z ustawą',h:'Dotknij <b>Poprzyj</b>: aplikacja przygotuje kartę do podpisu, a obok pokaże podpis w aplikacji jako postulat.',go:()=>openAt('projekt',{pid:'parking'})},
- {t:'Nowy pomysł i Sejm',h:'Dotknij <b>Zgłoś projekt ustawy</b>: Bielik znajdzie podobny projekt. Niżej projekt o AED, który jest już w Sejmie.',go:()=>openAt('lista')}];
+ {t:'Projekt w Sejmie',h:'142 906 podpisów i termin I czytania. Dotknij <b>Obserwuj</b>, a aplikacja powiadomi Cię o głosowaniu.',go:()=>openAt('projekt',{pid:'aed'})},
+ {t:'Nowy pomysł bez duplikatów',h:'Dotknij <b>Zgłoś projekt ustawy</b>: Bielik sprawdzi, czy ktoś nie pisze już podobnego projektu.',go:()=>openAt('lista')}];
 let gStep=0;
 function guide(n){gStep=n;closeBs();if(n)GUIDE[n-1].go();else if(stack.length)render()}
 function guideHTML(){if(!gStep)return '';const g=GUIDE[gStep-1];
- return `<div class="sw-guide" role="note"><span class="n">${gStep}/3</span><div class="tx"><b>${g.t}</b><small>${g.h}</small></div><div class="bt"><button class="go" data-g="${gStep<3?gStep+1:0}">${gStep<3?'Dalej':'Koniec'}</button><button class="x" data-g="0" aria-label="Zakończ pokaz">${ico('x')}</button></div></div>`}
+ return `<div class="sw-guide" role="note"><span class="n">${gStep}/${GUIDE.length}</span><div class="tx"><b>${g.t}</b><small>${g.h}</small></div><div class="bt"><button class="go" data-g="${gStep<GUIDE.length?gStep+1:0}">${gStep<GUIDE.length?'Dalej':'Koniec'}</button><button class="x" data-g="0" aria-label="Zakończ pokaz">${ico('x')}</button></div></div>`}
 
 /* ---------- building blocks ---------- */
 const FAZA={tworzenie:'Tworzenie wersji',zbiorka:'Zbiórka podpisów',sejm:'W Sejmie'};
@@ -199,7 +200,7 @@ const SCREENS={
  lista({filtr='all'}={}){
   const list=D.projekty.filter(p=>filtr==='all'||p.faza===filtr),n=f=>D.projekty.filter(p=>f==='all'||p.faza===f).length;
   return {html:`
-   ${gStep?'':`<button class="sw-demo" data-g="1"><i>${ico('play')}</i><span><b>Pokaz w 2 minuty</b><small>poprawka z Bielikiem, zbiórka podpisów, nowy pomysł</small></span>${ico('chev')}</button>`}
+   ${gStep?'':`<button class="sw-demo" data-g="1"><i>${ico('play')}</i><span><b>Pokaz w 2 minuty</b><small>od poprawki z Bielikiem przez zbiórkę podpisów do Sejmu</small></span>${ico('chev')}</button>`}
    <div class="sw-pills" role="group" aria-label="Filtr">${[['all','Wszystkie'],['tworzenie','Tworzone'],['zbiorka','Zbiórki'],['sejm','W Sejmie']].map(([k,l])=>`<button data-f="${k}" class="${k===filtr?'on':''}" aria-pressed="${k===filtr}">${l}<span>${n(k)}</span></button>`).join('')}</div>
    ${list.map(projCard).join('')}
    <button class="sw-primary" id="swNew">${ico('plus')}Zgłoś projekt ustawy</button>
@@ -319,7 +320,7 @@ function bsVersion(p,v){
  bs(`Wersja ${v.nr}`,`${pillsFor(p,v)}<h3 class="bt">${v.tytul}</h3><div class="sw-who">${v.autor} · ${dataPL(v.data)}${par?` · z wersji ${par.nr}`:''}</div>
   ${v.zmiana?`<p class="sw-chg">${aiTag()}${v.zmiana}</p>`:''}
   ${kpi([{v:`${Math.round(v.wynik*100)}<em>/100</em>`,l:'ocena rankingu'},{v:fmt(v.za),l:'za'},{v:fmt(v.przeciw),l:'przeciw'}])}
-  ${nraMatrix(v)}
+  ${more('Jak liczymy ten wynik?',nraMatrix(v))}
   <div class="sw-foot inl">${voteFoot(p,v,false)}</div>
   <div class="sw-two"><button class="sw-ghost" data-a="tekst">${ico('doc')}Czytaj tekst</button><button class="sw-ghost" data-a="cmp">${ico('cmp')}Porównaj z ${v.id===b.id?(par?'wersją '+par.nr:'wersją 1'):'prowadzącą'}</button></div>`,
   bb=>{bindVote(bb,p,()=>bsVersion(p,ver(p,v.id)));on(bb,'[data-a]',d=>{closeBs();if(d.a==='tekst')open('tekst',{pid:p.id,vid:v.id});else open('porownaj',{pid:p.id,a:v.id===b.id?(v.rodzic||v.id):b.id,b:v.id})})});
@@ -440,6 +441,8 @@ const GO={start:()=>openAt('lista'),podpis:()=>openAt('projekt',{pid:'parking'})
 const REPLY={start:'Projekty ustaw pisane wspólnie przez obywateli są w zakładce Prawo.',podpis:()=>{const p=park();return `Zbiórka „${p.tytul}”: ${fmt(p.podpisy)} z ${fmt(p.prog)} podpisów, zostało ${dniDo(p.koniec)} dni.`},
  nowa:()=>{const p=wsp(),v=ver(p,p.obiecujaca);return `W projekcie „${p.tytul}” jest nowa wersja ${v.nr}: „${v.tytul}”.`},poprawka:'Poprawkę zapiszemy w projekcie o e-głosowaniu we wspólnotach.',idea:'Najpierw sprawdzę, czy ktoś nie pisze już podobnego projektu.'};
 const LABEL={start:'Otwórz Prawo',podpis:'Otwórz zbiórkę',nowa:'Zobacz nową wersję',poprawka:'Zaproponuj poprawkę',idea:'Sprawdź podobne projekty'};
+// old chat scenario names (tiles, suggestions) lead to the same screens
+Object.assign(S,{swStart:GO.start,swPodpis:GO.podpis,swNowa:GO.nowa,swPoprawka:GO.poprawka,swPomysl:GO.idea});
 const _send=send;
 send=function(t){
  const k=t&&!pending&&swIntent(norm(t));

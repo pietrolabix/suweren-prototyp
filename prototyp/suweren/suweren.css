@@ -135,7 +135,7 @@
 .sw-chg{font-size:14.5px;line-height:20px;margin:6px 2px 12px}
 
 /* sticky action bar */
-.sw-foot{flex:none;display:flex;gap:8px;padding:10px 16px 26px;background:var(--bg);box-shadow:0 -1px 0 var(--hair)}
+.sw-foot{flex:none;display:flex;gap:8px;padding:10px 16px max(env(safe-area-inset-bottom),26px);background:var(--bg);box-shadow:0 -1px 0 var(--hair)}
 .sw-foot.inl{padding:12px 0 0;box-shadow:none;background:none}
 .sw-foot button{height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px;font-weight:600;background:var(--surface);box-shadow:var(--sh)}
 .sw-foot button svg{width:18px;height:18px;flex:none}
@@ -148,6 +148,12 @@
 .sw-foot .on em{color:rgba(255,255,255,.8)}
 .sw-foot .sw-primary{margin:0;flex:1;background:var(--red);color:#fff;font-size:16px}
 .sw-foot .sw-primary.done{background:var(--ok-wash);color:var(--ok)}
+
+@media (max-width:520px){.sw-foot{padding-bottom:max(env(safe-area-inset-bottom),12px)}}
+@media (max-width:380px){.sw-foot{gap:6px;padding-left:12px;padding-right:12px}.sw-foot button{font-size:14.5px;gap:5px}.sw-foot button em{display:none}.sw-kpi .c{padding:0 10px}.sw-kpi b{font-size:17px}.sw-pills{gap:4px}.sw-pills button{padding:6px 8px}}
+.sw-bs .sw-more{margin-top:12px}
+.sw-bs .sw-more summary{color:var(--red)}
+.sw-bs .sw-more .in{box-shadow:var(--sh)}
 
 /* buttons */
 .sw-primary{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:50px;border-radius:14px;background:var(--red);color:#fff;font-size:16px;font-weight:600;margin-top:12px}
@@ -245,7 +251,7 @@
 .sw-bs .bh b{font-size:17px;font-weight:700}
 .sw-bs .x{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink2)}
 .sw-bs .x svg{width:20px;height:20px}
-.sw-bs .bb{overflow-y:auto;padding:4px 16px 30px;scrollbar-width:none}
+.sw-bs .bb{overflow-y:auto;padding:4px 16px max(env(safe-area-inset-bottom),30px);scrollbar-width:none}
 .sw-bs .bb::-webkit-scrollbar{display:none}
 .sw-bs .bb>.sw-hint:first-child{margin-top:0}
 .sw-bs h3.bt{font-size:18px;line-height:23px;text-transform:none;letter-spacing:-.01em;color:var(--ink);margin:4px 2px 2px;font-weight:700}
