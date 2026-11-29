@@ -1,6 +1,6 @@
 /* SUWEREN: collaborative drafting of citizens' bills, plugged into the mObywatel.ai prototype (MIT).
-   Browsing (projects, version tree, comparisons) lives in one sheet; confirmations, AI drafting and
-   signing happen in the chat, like every other matter in the app. Data: suweren/dane.js. */
+   Lives in its own "Prawo" tab next to "Dokumenty": browsing in a stack of screens, every action on a bill
+   (vote, amendment, support card) in a bottom sheet over it. Data: suweren/dane.js. */
 (()=>{
 const D=window.SUWEREN_DANE;if(!D)return;
 const fmt=n=>Number(n).toLocaleString('pl-PL');
@@ -99,290 +99,311 @@ function voteMsg(p,r,val){
  return `Wcześniej ${was} ${a.nr} (to jej przodek), więc Twój głos liczy się jako <b>${KAT[r.k][0]}</b>.${r.k==='ra'?' Takie głosy ranking liczy podwójnie: pokazują, że zmiana przekonuje.':r.k==='ar'?' Takie głosy ranking też liczy podwójnie, bo pokazują, że zmiana zniechęca.':''}`;
 }
 function best(p){return p.wersje.slice().sort((a,b)=>b.wynik-a.wynik)[0]}
+Object.assign(I,{
+ x:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+ chev:'<path d="m9.5 6 6 6-6 6"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ play:'<path d="M8 5.5v13l10.5-6.5z"/>',
+ swbell:'<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5zM10 20.5a2 2 0 0 0 4 0"/>'
+});
+const datS=d=>new Date(d).toLocaleDateString('pl-PL');
+const mix=(a,b,t)=>a.map((x,i)=>Math.round(x+(b[i]-x)*t));
+// colour of a version = its ranking score, relative to the other versions of the same bill
+function colScale(p){const ws=p.wersje.map(v=>v.wynik),lo=Math.min(...ws),hi=Math.max(...ws);
+ return v=>{const t=hi>lo?(v.wynik-lo)/(hi-lo):1,c=t<.5?mix([217,219,227],[168,201,176],t*2):mix([168,201,176],[46,125,50],(t-.5)*2);return {bg:`rgb(${c.join(',')})`,ink:t<.55?'#1b1c20':'#fff'}}}
 
-/* ---------- sheet and navigation ---------- */
-const sheet=document.createElement('div');sheet.className='sheet sw';sheet.id='sw';sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-label','Inicjatywy obywatelskie');
+/* ---------- shell: the "Prawo" tab is a full-screen layer with a stack of screens ---------- */
+const sheet=document.createElement('div');sheet.className='sheet sw';sheet.id='sw';sheet.setAttribute('role','dialog');sheet.setAttribute('aria-label','Prawo: inicjatywy obywatelskie');
 app.append(sheet);
 const toast=document.createElement('div');toast.className='sw-toast';toast.setAttribute('role','status');app.append(toast);
-let toastT;function showToast(h){toast.innerHTML=h;toast.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toast.classList.remove('on'),3800)}
+let toastT;function showToast(h){toast.innerHTML=h;toast.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toast.classList.remove('on'),4200)}
 let stack=[];
-function open(name='lista',args={}){if(!sheet.classList.contains('on')){stack=[];$('#detail').classList.remove('on')}stack.push({name,args});render();sheet.classList.add('on')}
-function back(){stack.pop();if(!stack.length){sheet.classList.remove('on');return}render(true)}
-function close(){sheet.classList.remove('on');stack=[]}
-function toChat(text,fn){close();setTimeout(()=>startTopic(text,fn),260)}
+function show(){$('#detail').classList.remove('on');closeHist();sheet.classList.add('on')}
+// open a screen on top of the current one (or on top of the list when the tab was closed)
+function open(name='lista',args={}){if(!sheet.classList.contains('on')||name==='lista')stack=[{name:'lista',args:{}}];if(name!=='lista')stack.push({name,args});render();show()}
+// jump to a screen with only the list under it (guide steps, shortcuts from the home screen and chat)
+function openAt(name='lista',args={}){stack=[{name:'lista',args:{}}];if(name!=='lista')stack.push({name,args});render();show()}
+function back(){if(stack.length>1){stack.pop();render(true)}else close()}
+function close(){closeBs();sheet.classList.remove('on');stack=[]}
+const cur=()=>stack[stack.length-1];
 function render(isBack){
- const {name,args}=stack[stack.length-1];const scr=SCREENS[name](args);
+ const {name,args}=cur(),scr=SCREENS[name](args),root=stack.length===1;
  const top=getComputedStyle($('.status')).display!=='none'?50:6;
- sheet.innerHTML=`<div style="height:${top}px;flex:none"></div><div class="nav"><button class="back" id="swBack">${ico('back')}${stack.length>1?'Wróć':'Zamknij'}</button><b>${scr.title}</b><span></span></div><div class="body"><div class="sw-screen${isBack?' back':''}">${scr.html}</div></div>`;
- $('#swBack').onclick=back;sheet.querySelector('.body').scrollTop=0;
+ const nav=root?`<div class="nav sw-tnav"><button id="swDocs">Dokumenty</button><b aria-current="page">Prawo</b></div>`
+  :`<div class="nav"><button class="back" id="swBack">${ico('back')}Wróć</button><b>${scr.title}</b><span></span></div>`;
+ sheet.innerHTML=`<div style="height:${top}px;flex:none"></div>${nav}<div class="body">${guideHTML()}<div class="sw-screen${isBack?' back':''}">${scr.html}</div></div>${scr.foot?`<div class="sw-foot">${scr.foot}</div>`:''}`;
+ sheet.classList.toggle('has-foot',!!scr.foot);
+ if(root)$('#swDocs').onclick=close;else $('#swBack').onclick=back;
+ sheet.querySelector('.body').scrollTop=0;
+ on(sheet,'[data-g]',d=>guide(+d.g));
  scr.bind&&scr.bind(sheet);
 }
-const on=(root,sel,fn)=>root.querySelectorAll(sel).forEach(b=>b.onclick=()=>fn(b.dataset,b));
+// re-render the current screen without jumping to the top (after a vote)
+function refresh(){const b=sheet.querySelector('.body'),y=b?b.scrollTop:0;render();const n=sheet.querySelector('.body');n.scrollTop=y;n.querySelector('.sw-screen').style.animation='none'}
+const on=(root,sel,fn)=>root.querySelectorAll(sel).forEach(b=>b.onclick=e=>fn(b.dataset,b,e));
+
+/* ---------- bottom sheet for every action on a bill: vote details, amendment, support card ---------- */
+const bsEl=document.createElement('div');bsEl.className='sw-bs';
+bsEl.innerHTML=`<div class="scrim"></div><div class="panel" role="dialog" aria-modal="true" aria-labelledby="swBsH"><div class="grab"></div><div class="bh"><b id="swBsH"></b><button class="x" aria-label="Zamknij">${ico('x')}</button></div><div class="bb"></div></div>`;
+app.append(bsEl);
+bsEl.querySelector('.scrim').onclick=()=>closeBs();bsEl.querySelector('.x').onclick=()=>closeBs();
+function bs(title,html,bind){bsEl.querySelector('#swBsH').textContent=title;const bb=bsEl.querySelector('.bb');bb.innerHTML=html;bb.scrollTop=0;bsEl.classList.add('on');bind&&bind(bb)}
+function closeBs(){bsEl.classList.remove('on')}
+const thinking=async(bb,label)=>{bb.innerHTML=`<div class="sw-think">${aiTag()}<span>${label}</span><div class="typing"><i></i><i></i><i></i></div></div>`;await sleep(1300)};
+
+/* ---------- jury guide: three steps through the whole journey ---------- */
+const GUIDE=[
+ {t:'Poprawka z Bielikiem',h:'Dotknij <b>Poprawka</b> na dole, wybierz przykład i opublikuj nową wersję projektu.',go:()=>openAt('projekt',{pid:'wspolnoty'})},
+ {t:'Zbiórka zgodna z ustawą',h:'Dotknij <b>Poprzyj</b>: aplikacja przygotuje kartę do podpisu, a obok pokaże podpis w aplikacji jako postulat.',go:()=>openAt('projekt',{pid:'parking'})},
+ {t:'Nowy pomysł i Sejm',h:'Dotknij <b>Zgłoś projekt ustawy</b>: Bielik znajdzie podobny projekt. Niżej projekt o AED, który jest już w Sejmie.',go:()=>openAt('lista')}];
+let gStep=0;
+function guide(n){gStep=n;closeBs();if(n)GUIDE[n-1].go();else if(stack.length)render()}
+function guideHTML(){if(!gStep)return '';const g=GUIDE[gStep-1];
+ return `<div class="sw-guide" role="note"><span class="n">${gStep}/3</span><div class="tx"><b>${g.t}</b><small>${g.h}</small></div><div class="bt"><button class="go" data-g="${gStep<3?gStep+1:0}">${gStep<3?'Dalej':'Koniec'}</button><button class="x" data-g="0" aria-label="Zakończ pokaz">${ico('x')}</button></div></div>`}
+
+/* ---------- building blocks ---------- */
+const FAZA={tworzenie:'Tworzenie wersji',zbiorka:'Zbiórka podpisów',sejm:'W Sejmie'};
+const PH=['tworzenie','zbiorka','sejm'];
+const stepper=f=>{const i=PH.indexOf(f);return `<ol class="sw-stepper" aria-label="Etap projektu: ${FAZA[f]}">${['Tworzenie wersji','Zbiórka 100 000','Sejm'].map((x,k)=>`<li class="${k<i?'done':k===i?'on':''}"><i></i><span>${x}</span></li>`).join('')}</ol>`};
+const kpi=cells=>`<div class="sw-kpi" style="grid-template-columns:repeat(${cells.length},1fr)">${cells.map(c=>{const tag=c.go?'button':'div';return `<${tag} class="c"${c.go?` data-r="${c.go}"`:''}><b>${c.v}</b>${c.bar!=null?`<span class="mb ${c.cls||''}"><span style="width:${Math.min(100,c.bar)}%"></span></span>`:''}<small>${c.l}${c.go?' ›':''}</small></${tag}>`}).join('')}</div>`;
+const rowsH=list=>`<div class="sw-rows">${list.map(([id,label,sub])=>`<button data-r="${id}"><span>${label}${sub?`<small>${sub}</small>`:''}</span>${ico('chev')}</button>`).join('')}</div>`;
+const more=(label,html)=>`<details class="sw-more"><summary>${label}${ico('chev')}</summary><div class="in">${html}</div></details>`;
+const bielikMore=p=>more(`${ico('spark')}Pełne streszczenie od Bielika`,`<p>${p.streszczenie.replace(/\n+/g,' ')}</p><small>Tekst wygenerował polski model językowy Bielik 11B. Może zawierać błędy.</small>`);
+const head=p=>`${stepper(p.faza)}<div class="sw-meta">${p.kategoria} · ${p.akt.replace(/^(Obywatelski )?[Pp]rojekt ustawy /,'ustawa ')}</div><h2>${p.tytul}</h2><p class="sw-you">${p.dla_ciebie}</p>`;
+const dl=list=>`<dl class="sw-dl">${list.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+const nrSpan=(c,v)=>`<span class="nr" style="background:${c.bg};color:${c.ink}">${v.nr}</span>`;
+function pillsFor(p,v){const b=best(p),out=[];if(v.id===b.id)out.push('<span class="sw-pill best">★ prowadzi w rankingu</span>');if(v.id===p.obiecujaca)out.push('<span class="sw-pill new">nowa, obiecująca</span>');if(v.mine)out.push('<span class="sw-pill new">Twoja wersja</span>');
+ const m=SWV[p.id][v.id];if(m)out.push(`<span class="sw-pill ${m===1?'best':'zbiorka'}">${m===1?'✓ '+rz('poparłaś','poparłeś'):rz('byłaś przeciw','byłeś przeciw')}</span>`);return out.length?`<div class="sw-meta">${out.join('')}</div>`:''}
+// votes split into "for whom it is a first vote / same vote as on the nearest rated ancestor / changed mind"
+function nraMatrix(v){const s=v.stat;
+ return `<table class="sw-nra"><thead><tr><th></th><th>pierwszy głos</th><th>jak wcześniej</th><th>zmiana zdania</th></tr></thead><tbody>
+  <tr class="za"><th>za</th><td>${fmt(s.na)}</td><td>${fmt(s.aa)}</td><td><b>+${fmt(s.ra)}</b></td></tr>
+  <tr class="pr"><th>przeciw</th><td>${fmt(s.nr)}</td><td>${fmt(s.rr)}</td><td><b>−${fmt(s.ar)}</b></td></tr></tbody></table>
+  <p class="sw-hint">„Wcześniej” to głos tej samej osoby na najbliższą wcześniejszą wersję w tej gałęzi. Zmiana zdania liczy się podwójnie: wersja ${v.nr} przekonała ${fmt(s.ra)} przeciwników i straciła ${fmt(s.ar)} zwolenników.</p>`}
+function voteFoot(p,v,amend){const m=SWV[p.id][v.id];
+ return `<button class="za${m===1?' on':''}" data-vote="1" data-v="${v.id}">${ico('up')}<span>${m===1?rz('Poparłaś','Poparłeś'):'Popieram'}</span><em>${fmt(v.za)}</em></button><button class="pr${m===-1?' on':''}" data-vote="-1" data-v="${v.id}" aria-label="Jestem przeciw">${ico('down')}<em>${fmt(v.przeciw)}</em></button>${amend?`<button class="am" data-a="pop">${ico('pen')}<span>Poprawka</span></button>`:''}`}
+function bindVote(r,p,after){r.querySelectorAll('[data-vote]').forEach(b=>b.onclick=()=>{const v=ver(p,b.dataset.v),val=+b.dataset.vote;if(SWV[p.id][v.id]===val)return;const res=vote(p.id,v.id,val);
+ refresh();after&&after();showToast(`${ico('check')}<span>Głos na wersję ${v.nr} zapisany. ${voteMsg(p,res,val).replace(/<\/?b>/g,'')}</span>`)})}
+function lca(p,a,b){const s=new Set();let c=ver(p,a);while(c){s.add(c.id);c=c.rodzic&&ver(p,c.rodzic)}c=ver(p,b);while(c&&!s.has(c.id))c=c.rodzic&&ver(p,c.rodzic);return c||p.wersje[0]}
+const legalSteps=p=>p.przebieg||[['Deklaracje w aplikacji',`teraz ${fmt(best(p).za)} z ${fmt(p.prog)} dla najlepszej wersji`,'on'],['Komitet co najmniej 15 osób','zakładają go autorzy wersji · art. 5',''],['Pierwsze 1000 podpisów na papierze','potem zawiadomienie Marszałka Sejmu · art. 6',''],['Ogłoszenie i 3 miesiące zbiórki','100 000 podpisów; kartę z aplikacji podpisujesz i wysyłasz · art. 8–10',''],['Projekt trafia do Sejmu','I czytanie w ciągu 3 miesięcy · art. 13','']];
+const steps=list=>`<ol class="sw-flow">${list.map(([t,d,st])=>`<li class="${st||''}"><b>${t}</b><small>${d}</small></li>`).join('')}</ol>`;
+function bsDroga(p){bs('Droga do Sejmu',`${steps(legalSteps(p))}<p class="sw-hint">${p.faza==='tworzenie'?'Deklaracja w aplikacji nie jest podpisem w rozumieniu ustawy. Pokazuje, że warto zakładać komitet. 20 000 ponad ustawowe 100 000 to zapas na podpisy nieważne.':'Ustawa z 24 czerwca 1999 r. o wykonywaniu inicjatywy ustawodawczej przez obywateli.'}</p>`)}
 
 /* ---------- screens ---------- */
-const FAZA={tworzenie:'Tworzenie wersji',zbiorka:'Zbiórka podpisów',sejm:'W Sejmie'};
-const phases=f=>{const all=['tworzenie','zbiorka','sejm'],i=all.indexOf(f);return `<div class="sw-phases">${all.map((x,k)=>`<span class="${k<i?'done':k===i?'on':''}">${FAZA[x]}</span>`).join('')}</div>`};
-function projCard(p){
- let bar='',nums='';
- if(p.faza==='tworzenie'){const b=best(p);bar=`<div class="sw-bar a"><span style="width:${Math.min(100,b.za/p.prog*100)}%"></span></div>`;nums=`<div class="sw-nums"><span>Najlepsza wersja: <b>${fmt(b.za)}</b> deklaracji</span><span>próg ${fmt(p.prog)}</span></div>`}
- if(p.faza==='zbiorka'){bar=`<div class="sw-bar"><span style="width:${p.podpisy/p.prog*100}%"></span></div>`;nums=`<div class="sw-nums"><span><b>${fmt(p.podpisy)}</b> z ${fmt(p.prog)} podpisów na papierze</span><span>zostało ${dniDo(p.koniec)} dni</span></div>`}
- if(p.faza==='sejm'){bar=`<div class="sw-bar ok"><span style="width:100%"></span></div>`;nums=`<div class="sw-nums"><span><b>${fmt(p.podpisy)}</b> podpisów</span><span>skierowany do I czytania</span></div>`}
- return `<button class="sw-proj" data-p="${p.id}"><div class="sw-meta"><span class="sw-pill ${p.faza}">${FAZA[p.faza]}</span>${p.kategoria}${p.wersje.length>1?` · ${p.wersje.length} wersji`:''}</div><b class="t">${p.tytul}</b><small>${p.krotki}</small>${bar}${nums}</button>`;
-}
+function projCard(p){let bar,l,r;
+ if(p.faza==='tworzenie'){const b=best(p);bar=b.za/p.prog;l=`<b>${fmt(b.za)}</b> z ${fmt(p.prog)} deklaracji`;r=`${p.wersje.length} wersji`}
+ if(p.faza==='zbiorka'){bar=p.podpisy/p.prog;l=`<b>${fmt(p.podpisy)}</b> z ${fmt(p.prog)} podpisów`;r=`zostało ${dniDo(p.koniec)} dni`}
+ if(p.faza==='sejm'){bar=1;l=`<b>${fmt(p.podpisy)}</b> podpisów`;r='w Sejmie, I czytanie'}
+ return `<button class="sw-proj" data-p="${p.id}"><div class="sw-meta"><span class="sw-pill ${p.faza}">${FAZA[p.faza]}</span>${p.kategoria}</div><b class="t">${p.tytul}</b><small>${p.dla_ciebie}</small><span class="mb ${p.faza}"><span style="width:${Math.min(100,bar*100)}%"></span></span><div class="sw-nums"><span>${l}</span><span>${r}</span></div></button>`}
 const SCREENS={
  lista({filtr='all'}={}){
-  const list=D.projekty.filter(p=>filtr==='all'||p.faza===filtr);
-  return {title:'Inicjatywy obywatelskie',html:`
-   <h2>Zmieniaj prawo razem z innymi</h2>
-   <p class="lead">Projekty ustaw pisane wspólnie przez obywateli. Gdy najlepsza wersja zbierze 120 000 deklaracji poparcia, rusza ustawowa zbiórka 100 000 podpisów, a potem projekt trafia do Sejmu.</p>
-   <div class="sw-trust"><i>${ico('shield')}</i><div><b>Jedna osoba, jeden głos</b><small>Głosujesz po potwierdzeniu tożsamości w mObywatelu, więc boty i farmy kont nie mają tu wstępu. Inni widzą tylko Twoje imię i inicjał.</small></div></div>
-   <div class="sw-seg">${[['all','Wszystkie'],['tworzenie','Tworzone'],['zbiorka','Zbiórki podpisów'],['sejm','W Sejmie']].map(([k,l])=>`<button data-f="${k}" class="${k===filtr?'on':''}">${l}</button>`).join('')}</div>
+  const list=D.projekty.filter(p=>filtr==='all'||p.faza===filtr),n=f=>D.projekty.filter(p=>f==='all'||p.faza===f).length;
+  return {html:`
+   ${gStep?'':`<button class="sw-demo" data-g="1"><i>${ico('play')}</i><span><b>Pokaz w 2 minuty</b><small>poprawka z Bielikiem, zbiórka podpisów, nowy pomysł</small></span>${ico('chev')}</button>`}
+   <div class="sw-pills" role="group" aria-label="Filtr">${[['all','Wszystkie'],['tworzenie','Tworzone'],['zbiorka','Zbiórki'],['sejm','W Sejmie']].map(([k,l])=>`<button data-f="${k}" class="${k===filtr?'on':''}" aria-pressed="${k===filtr}">${l}<span>${n(k)}</span></button>`).join('')}</div>
    ${list.map(projCard).join('')}
-   <button class="sw-big ghost" id="swIdea">Mam pomysł na zmianę prawa</button>
-   <button class="sw-big ghost" id="swJak" style="margin-top:8px">Jak to działa?</button>
-   <p class="sw-disc">Koncepcja na mObywatel Challenge. Projekty, osoby i liczby głosów są przykładowe (symulacja 118 tys. głosujących). To nie jest oficjalna aplikacja mObywatel.</p>`,
-   bind(r){on(r,'.sw-seg button',d=>{stack[stack.length-1].args={filtr:d.f};render()});on(r,'.sw-proj',d=>open('projekt',{pid:d.p}));
-    r.querySelector('#swIdea').onclick=()=>toChat('Mam pomysł na zmianę prawa',S.swPomysl);r.querySelector('#swJak').onclick=()=>open('jak')}};
+   <button class="sw-primary" id="swNew">${ico('plus')}Zgłoś projekt ustawy</button>
+   <p class="sw-trustline">${ico('shield')}<span><b>Jedna osoba, jeden głos.</b> Głosujesz po potwierdzeniu tożsamości w mObywatelu, inni widzą tylko imię i inicjał.</span></p>
+   ${rowsH([['jak','Jak to działa','od pomysłu przez ranking wersji do podpisów i Sejmu']])}
+   <p class="sw-disc">Koncepcja na mObywatel Challenge, nie oficjalna aplikacja. Projekty, osoby i głosy są przykładowe (symulacja 118 tys. głosujących).</p>`,
+   bind(r){on(r,'.sw-pills button',d=>{cur().args={filtr:d.f};refresh()});on(r,'.sw-proj',d=>open('projekt',{pid:d.p}));r.querySelector('#swNew').onclick=()=>bsIdea();on(r,'[data-r="jak"]',()=>open('jak'))}};
  },
- projekt({pid}){
-  const p=proj(pid);
-  if(p.faza==='zbiorka')return projZbiorka(p);
-  if(p.faza==='sejm')return projSejm(p);
-  const b=best(p),ust1=b.jednostki[2].replace(/^„|”;?$/g,''),mv=SWV[pid][b.id];
+ projekt({pid,tryb='zmiana'}){
+  const p=proj(pid);if(p.faza==='zbiorka')return projZbiorka(p);if(p.faza==='sejm')return projSejm(p);
+  const b=best(p),ust1=b.jednostki[2].replace(/^„|”;?$/g,''),mine=Object.keys(SWV[pid]).filter(k=>ver(p,k)).length;
   return {title:'Projekt ustawy',html:`
-   <div class="sw-meta"><span class="sw-pill ${p.faza}">${FAZA[p.faza]}</span>${p.kategoria} · ${p.wersje.length} wersji · ${fmt(p.popierajacy)} osób popiera</div>
-   <h2>${p.tytul}</h2><p class="lead">${p.akt}</p>${phases(p.faza)}
-   <div class="sw-ai">${aiTag('Streszczenie: Bielik 11B')}<p>${p.streszczenie}</p><div class="sw-src">Na podstawie wersji ${b.nr}. Tekst wygenerował model językowy, może zawierać błędy.</div></div>
-   <h3>Co zmienia się w ustawie</h3>
-   ${lawHTML(diff(p.obecnie,ust1))}
-   <div class="sw-legend"><span><i style="background:var(--ins-wash);box-shadow:inset 0 0 0 1.5px var(--ins)"></i>dodane</span><span><i style="background:var(--del-wash);box-shadow:inset 0 0 0 1.5px var(--del)"></i>usunięte</span><span>obecnie: ${p.zrodlo}</span></div>
-   <h3>Prowadzi w rankingu</h3>
-   <div class="ui"><div class="hd"><div class="ic">${ico('tree')}</div><div class="tt">Wersja ${b.nr}: ${b.tytul}<div class="sw-who">${b.autor} · ${dataPL(b.data)}</div></div></div>
-    <div class="body">${b.zmiana}</div>
-    <div class="sw-nra">${nraBar(b)}<div class="sw-nums"><span><b>${fmt(b.za)}</b> deklaracji · <b>${fmt(b.przeciw)}</b> przeciw</span><span>do progu: ${fmt(Math.max(0,p.prog-b.za))}</span></div><div class="sw-bar a" style="margin-top:8px"><span style="width:${Math.min(100,b.za/p.prog*100)}%"></span></div></div>
-    ${voteBox(p,b)}</div>
-   <h3>Co się stanie po 120 000 deklaracji</h3>
-   <div class="ui pad">${steps([['Deklaracje w aplikacji','teraz: '+fmt(b.za)+' z '+fmt(p.prog),'on'],['Komitet co najmniej 15 osób','zakładają go autorzy wersji','' ],['Pierwsze 1000 podpisów na papierze','potem zawiadomienie Marszałka Sejmu',''],['Ogłoszenie i 3 miesiące zbiórki','100 000 podpisów, karty z aplikacji wysyłasz pocztą',''],['Projekt trafia do Sejmu','I czytanie w ciągu 3 miesięcy','']])}
-    <div class="sw-note" style="margin:6px 0 0">Deklaracja w aplikacji nie jest podpisem w rozumieniu ustawy. Pokazuje, że warto zakładać komitet. Zapas 20 000 ponad ustawowe 100 000 pokrywa podpisy, które okażą się nieważne.</div></div>
-   <div class="sw-acts"><button data-a="tekst"><i>${ico('doc')}</i>Czytaj projekt</button><button data-a="drzewo"><i>${ico('tree')}</i>Drzewo wersji</button><button data-a="pop"><i>${ico('pen')}</i>Zaproponuj zmianę</button></div>
-   <button class="sw-big ghost" data-a="jak">Jak liczymy ranking?</button>
-   <p class="sw-disc">Liczby deklaracji pochodzą z symulacji. Ranking liczy ten sam algorytm (NRA), co w działającym MVP SUWEREN.</p>`,
-   bind(r){bindVote(r,p,b);on(r,'[data-a]',d=>{if(d.a==='tekst')open('tekst',{pid,vid:b.id});if(d.a==='drzewo')open('drzewo',{pid,sel:b.id});if(d.a==='pop')toChat('Chcę zaproponować zmianę w projekcie o e-głosowaniu',()=>S.swPoprawka());if(d.a==='jak')open('jak')})}};
+   ${head(p)}${bielikMore(p)}
+   ${kpi([{v:fmt(b.za),l:`z ${fmt(p.prog)} deklaracji`,bar:b.za/p.prog*100,cls:'tworzenie'},{v:`${Math.round(b.wynik*100)}<em>/100</em>`,l:`ocena wersji ${b.nr}`},{v:p.wersje.length,l:'wersji',go:'wersje'}])}
+   <section class="sw-leadv"><div class="hd"><span class="sw-pill best">★ prowadzi</span><b>Wersja ${b.nr}: ${b.tytul}</b><small>${b.autor} · ${dataPL(b.data)}</small></div>
+    <div class="sw-tabs" role="tablist"><button data-t="zmiana" class="${tryb==='zmiana'?'on':''}" role="tab" aria-selected="${tryb==='zmiana'}">Zmiana w art. 23</button><button data-t="calosc" class="${tryb==='calosc'?'on':''}" role="tab" aria-selected="${tryb==='calosc'}">Cały projekt</button></div>
+    ${tryb==='zmiana'?lawHTML(diff(p.obecnie,ust1))+`<div class="sw-legend"><span><i class="ins"></i>dodane</span><span><i class="del"></i>usunięte</span><span>wobec obowiązującego art. 23 ust. 1</span></div>`:plainLaw(b.jednostki)}
+   </section>
+   ${rowsH([['wersje','Wersje i ranking',`${p.wersje.length} wersji · głosowałaś na ${mine}`.replace('głosowałaś',rz('głosowałaś','głosowałeś'))],['cmp','Porównaj dwie wersje','przez ich wspólnego przodka'],['droga','Droga do Sejmu','120 000 deklaracji, komitet, 100 000 podpisów'],['jak','Jak liczymy ranking','algorytm NRA, jak w MVP SUWEREN']])}
+   <p class="sw-disc">Liczby głosów pochodzą z symulacji, ranking liczy ten sam algorytm co działające MVP.</p>`,
+   foot:voteFoot(p,b,true),
+   bind(r){bindVote(r,p);on(r,'.sw-tabs button',d=>{cur().args.tryb=d.t;refresh()});on(r,'[data-a="pop"]',()=>bsAmend());
+    on(r,'[data-r]',d=>({wersje:()=>open('wersje',{pid}),cmp:()=>open('porownaj',{pid,a:b.id,b:p.obiecujaca&&p.obiecujaca!==b.id?p.obiecujaca:(b.rodzic||b.id)}),droga:()=>bsDroga(p),jak:()=>open('jak')})[d.r]())}};
+ },
+ wersje({pid,widok='ranking',hl}){
+  const p=proj(pid),b=best(p),col=colScale(p);
+  const tail=v=>{const m=SWV[pid][v.id],pr=v.za+v.przeciw||1;return `<span class="tx"><b>${v.tytul}</b><small>${v.id===b.id?'<em class="best">★ prowadzi</em> · ':v.id===p.obiecujaca?'<em class="new">nowa</em> · ':v.mine?'<em class="new">Twoja</em> · ':''}${v.autor.split(',')[0]}${m?` · <em class="${m===1?'best':'neg'}">${m===1?'✓ za':'✗ przeciw'}</em>`:''}</small></span><span class="sc"><b>${Math.round(v.wynik*100)}</b><span class="pn"><span style="width:${v.za/pr*100}%"></span></span></span>`};
+  let rows;
+  if(widok==='ranking')rows=p.wersje.slice().sort((x,y)=>y.wynik-x.wynik).map((v,i)=>`<button class="sw-vrow${v.id===hl?' hl':''}" data-v="${v.id}"><span class="rk">${i+1}</span>${nrSpan(col(v),v)}${tail(v)}</button>`).join('');
+  else rows=treeRows(p).map(({v,d,cont,last,kids,hotIn,hotDown})=>`<button class="sw-vrow tree${v.id===hl?' hl':''}" data-v="${v.id}">${rail(d,cont,last,kids,hotIn,hotDown,col(v),v.nr)}${tail(v)}</button>`).join('');
+  return {title:'Wersje i ranking',html:`
+   <div class="sw-tabs" role="tablist"><button data-t="ranking" class="${widok==='ranking'?'on':''}">Ranking</button><button data-t="drzewo" class="${widok==='drzewo'?'on':''}">Drzewo wersji</button></div>
+   <p class="sw-hint first">${widok==='ranking'?'Ocena 0–100 mierzy, czy zmiana przekonuje ludzi, a nie tylko ile ma głosów. Dotknij wersji, by zobaczyć szczegóły i zagłosować.':'Każda wersja wyrasta z wcześniejszej. Zielona linia prowadzi do wersji, która prowadzi w rankingu; kolor kółka to ocena.'}</p>
+   <div class="sw-vlist">${rows}</div>`,
+   bind(r){on(r,'.sw-tabs button',d=>{cur().args.widok=d.t;refresh()});on(r,'.sw-vrow',d=>bsVersion(p,ver(p,d.v)));
+    if(hl)setTimeout(()=>{const e=r.querySelector('.sw-vrow.hl');e&&e.scrollIntoView({block:'center',behavior:'smooth'})},350)}};
  },
  tekst({pid,vid,tryb}){
   const p=proj(pid),v=ver(p,vid),par=v.rodzic&&ver(p,v.rodzic);tryb=tryb||(par?'zmiany':'calosc');
   const body=tryb==='zmiany'&&par?lawHTML(diffUnits(txt(par),txt(v))):plainLaw(v.jednostki);
-  return {title:`Wersja ${v.nr}`,html:`
-   <div class="sw-meta">${v.id===(best(p)||{}).id&&p.faza==='tworzenie'?`<span class="sw-pill best">najlepsza w rankingu</span>`:''}${v.autor} · ${dataPL(v.data)}</div>
-   <h2 style="font-size:21px;line-height:26px">${v.tytul}</h2>
-   ${v.zmiana?`<div class="sw-ai" style="margin:10px 0 14px">${aiTag()}<p>${v.zmiana}</p></div>`:''}
+  return {title:p.faza==='tworzenie'?`Wersja ${v.nr}`:'Tekst projektu',html:`
+   ${p.faza==='tworzenie'?pillsFor(p,v):`<div class="sw-meta"><span class="sw-pill zbiorka">zamrożony do zbiórki</span>art. 7 ust. 2 ustawy</div>`}
+   <h2 class="s">${p.faza==='tworzenie'?v.tytul:p.tytul}</h2><div class="sw-who">${v.autor} · ${dataPL(v.data)}</div>
+   ${v.zmiana?`<p class="sw-chg">${aiTag()}${v.zmiana}</p>`:''}
    ${par?`<div class="sw-tabs"><button data-t="zmiany" class="${tryb==='zmiany'?'on':''}">Zmiany wobec wersji ${par.nr}</button><button data-t="calosc" class="${tryb==='calosc'?'on':''}">Cały tekst</button></div>`:''}
-   ${body}
-   ${p.faza==='tworzenie'?`<div class="ui" style="margin-top:12px"><div class="hd"><div class="ic">${ico('up')}</div><div class="tt">Twój głos na wersję ${v.nr}</div></div>${voteBox(p,v)}</div>
-   <div class="sw-acts" style="grid-template-columns:1fr 1fr"><button data-a="drzewo"><i>${ico('tree')}</i>Pokaż w drzewie</button><button data-a="cmp"><i>${ico('cmp')}</i>Porównaj z inną</button></div>`:''}`,
-   bind(r){on(r,'.sw-tabs button',d=>{stack[stack.length-1].args.tryb=d.t;render()});if(p.faza==='tworzenie')bindVote(r,p,v);
-    on(r,'[data-a]',d=>{if(d.a==='drzewo')open('drzewo',{pid,sel:vid});if(d.a==='cmp')open('porownaj',{pid,a:vid,b:best(p).id===vid?(v.rodzic||vid):best(p).id})})}};
- },
- drzewo({pid,sel}){
-  const p=proj(pid);sel=sel||best(p).id;const v=ver(p,sel);
-  return {title:'Drzewo wersji',html:`
-   <p class="lead">Każde kółko to wersja projektu. Wielkość oznacza liczbę głosów, kolor ocenę w rankingu. Zielona ścieżka prowadzi do najlepszej wersji. Dotknij wersji, żeby ją zobaczyć.</p>
-   <div class="sw-treebox">${treeSVG(p,sel)}</div>
-   <div class="sw-scale"><span>niżej</span><span class="grad"></span><span>wyżej w rankingu</span></div>
-   <div class="sw-legend"><span><i style="border:2px dashed var(--ok);border-radius:50%"></i>najlepsza</span><span><i style="border:2px dashed var(--warn);border-radius:50%"></i>nowa, obiecująca</span><span><i style="background:var(--ink);border-radius:50%;width:8px;height:8px"></i>Twój głos</span></div>
-   <div class="ui sw-node"><div class="hd"><div class="ic">${ico('tree')}</div><div class="tt">Wersja ${v.nr}: ${v.tytul}<div class="sw-who">${v.autor} · ${dataPL(v.data)}</div></div></div>
-    <div class="body">${pillsFor(p,v)}${v.zmiana?`<div style="margin-top:8px">${v.zmiana}</div>`:''}</div>
-    <div class="sw-nra">${nraBar(v)}${nraList(v)}<div class="sw-nums" style="margin-top:10px"><span>ocena rankingu <b>${Math.round(v.wynik*100)}</b>/100</span><span>w tym tygodniu <b>${fmt(v.tydzien||0)}</b> głosów</span></div></div>
-    ${voteBox(p,v)}
-    <div class="sw-vote" style="padding-top:0"><button data-a="tekst">${ico('doc')}Czytaj</button><button data-a="cmp">${ico('cmp')}Porównaj</button></div></div>`,
-   bind(r){r.querySelectorAll('.node').forEach(n=>{n.onclick=()=>{stack[stack.length-1].args.sel=n.dataset.v;const y=r.querySelector('.body').scrollTop;render();sheet.querySelector('.body').scrollTop=y;const f=sheet.querySelector(`.node[data-v="${n.dataset.v}"]`);f&&f.focus({preventScroll:true})};n.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();n.onclick()}}});
-    bindVote(r,p,v);on(r,'[data-a]',d=>{if(d.a==='tekst')open('tekst',{pid,vid:sel});if(d.a==='cmp')open('porownaj',{pid,a:sel,b:sel===best(p).id?(v.rodzic||sel):best(p).id})})}};
+   ${body}`,
+   foot:p.faza==='tworzenie'?voteFoot(p,v,false):'',
+   bind(r){on(r,'.sw-tabs button',d=>{cur().args.tryb=d.t;refresh()});bindVote(r,p)}};
  },
  porownaj({pid,a,b,tryb='ab'}){
   const p=proj(pid),A=ver(p,a),B=ver(p,b),L=lca(p,a,b);
   const path=x=>{const out=[];let c=ver(p,x);while(c&&c.id!==L.id){out.unshift(c.nr);c=ver(p,c.rodzic)}return [L.nr,...out].join(' → ')};
-  const opts=sel=>p.wersje.map(v=>`<option value="${v.id}"${v.id===sel?' selected':''}>Wersja ${v.nr}: ${v.tytul}</option>`).join('');
   const body=tryb==='ab'?lawHTML(diffUnits(txt(A),txt(B)),{cls:'ab',onlyChanged:true}):lawHTML(diffUnits(txt(L),txt(tryb==='a'?A:B)),{onlyChanged:true,cls:tryb==='a'?'ab':''});
+  const pick=(k,v)=>`<button class="${k}" data-k="${k}"><small>Wersja ${k.toUpperCase()}</small><b>${v.nr}: ${v.tytul}</b><span>${v.autor.split(',')[0]} · ${Math.round(v.wynik*100)}/100</span></button>`;
   return {title:'Porównanie wersji',html:`
-   <div class="sw-pick"><label class="a"><small>Wersja A</small><select data-s="a">${opts(a)}</select></label><em>vs</em><label class="b"><small>Wersja B</small><select data-s="b">${opts(b)}</select></label></div>
-   <p class="sw-path">Wspólny przodek: <b>wersja ${L.nr}</b>. Ścieżka A: ${path(a)}. Ścieżka B: ${path(b)}.</p>
+   <div class="sw-pick">${pick('a',A)}${pick('b',B)}</div>
+   <p class="sw-hint first">Wspólny przodek: <b>wersja ${L.nr}</b> · A: ${path(a)} · B: ${path(b)}</p>
    <div class="sw-tabs"><button data-t="ab" class="${tryb==='ab'?'on':''}">A ↔ B</button><button data-t="a" class="${tryb==='a'?'on':''}">Co zmieniło A</button><button data-t="b" class="${tryb==='b'?'on':''}">Co zmieniło B</button></div>
    ${body}
-   <div class="sw-legend">${tryb==='ab'?`<span><i style="background:var(--swA-wash);box-shadow:inset 0 0 0 1.5px var(--swA)"></i>tylko w A</span><span><i style="background:var(--swB-wash);box-shadow:inset 0 0 0 1.5px var(--swB)"></i>tylko w B</span>`:`<span>Zmiany od wspólnego przodka (wersja ${L.nr}), pokazane są tylko zmienione jednostki.</span>`}</div>`,
-   bind(r){r.querySelectorAll('select').forEach(s=>s.onchange=()=>{stack[stack.length-1].args[s.dataset.s]=s.value;render()});on(r,'.sw-tabs button',d=>{stack[stack.length-1].args.tryb=d.t;render()})}};
+   <div class="sw-legend">${tryb==='ab'?`<span><i class="a"></i>tylko w A</span><span><i class="b"></i>tylko w B</span>`:`<span>Zmiany od wersji ${L.nr}, tylko zmienione jednostki.</span>`}</div>`,
+   bind(r){on(r,'.sw-tabs button',d=>{cur().args.tryb=d.t;refresh()});
+    on(r,'.sw-pick button',d=>{const col=colScale(p);bs(`Wybierz wersję ${d.k.toUpperCase()}`,`<div class="sw-vlist">${p.wersje.slice().sort((x,y)=>y.wynik-x.wynik).map(v=>`<button class="sw-vrow${v.id===(d.k==='a'?a:b)?' hl':''}" data-v="${v.id}">${nrSpan(col(v),v)}<span class="tx"><b>${v.tytul}</b><small>${v.autor.split(',')[0]}</small></span><span class="sc"><b>${Math.round(v.wynik*100)}</b></span></button>`).join('')}</div>`,
+     bb=>on(bb,'.sw-vrow',x=>{cur().args[d.k]=x.v;closeBs();refresh()}))})}};
  },
  jak(){
-  return {title:'Jak to działa',html:`
-   <h2>Jak to działa</h2>
-   <ol class="sw-steps">
-    <li><b>Tożsamość z mObywatela</b>Głosujesz i piszesz po potwierdzeniu tożsamości. Jedna osoba to jeden głos, więc nie da się „nabić” poparcia kontami-widmami.</li>
-    <li><b>Wersje jak gałęzie</b>Każdy może zaproponować zmianę. Powstaje wtedy nowa wersja w drzewie, a poprzednie zostają. Każdą wersję da się porównać z każdą inną przez ich wspólnego przodka.</li>
-    <li><b>Ranking, który mierzy przekonywanie</b>Przy każdym głosie sprawdzamy, jak ta sama osoba głosowała na najbliższą wcześniejszą wersję w tej gałęzi (algorytm NRA). Przekonanie przeciwnika liczy się podwójnie, utrata zwolennika też. Wynik to dolna granica przedziału ufności, więc wersja, którą widziało niewiele osób, nie wygra przypadkiem.</li>
-    <li><b>Bielik pomaga, człowiek decyduje</b>Polski model językowy Bielik streszcza projekty, wyjaśnia różnice między wersjami i przekłada propozycje pisane zwykłym językiem na język ustawy. Jego teksty są zawsze oznaczone i trzeba je sprawdzić przed publikacją.</li>
-    <li><b>Deklaracje to nie podpisy</b>Głos „popieram” w aplikacji to deklaracja poparcia bez mocy prawnej. Gdy najlepsza wersja zbierze 120 000 deklaracji (100 000 wymaganych i zapas na podpisy nieważne), jej autorzy zakładają komitet.</li>
-    <li><b>Zbiórka zgodna z ustawą</b>Komitet zbiera pierwsze 1000 podpisów i zawiadamia Marszałka Sejmu; od tej chwili tekstu nie wolno zmienić. Po ogłoszeniu w prasie ma 3 miesiące na 100 000 podpisów. Aplikacja przygotowuje kartę z Twoimi danymi i kodem QR: podpisujesz ją odręcznie i wysyłasz listem do komitetu (ustawa z 24 czerwca 1999 r., art. 6–10).</li>
-    <li><b>Podpis w aplikacji (postulat)</b>Proponujemy, żeby poparcie można było złożyć podpisem w mObywatelu przez portal poparcia. W Sejmie jest już poselski projekt takiej zmiany. Aplikacja pokazuje, jak by to działało.</li>
-    <li><b>Prywatność</b>Inni użytkownicy widzą liczby, nie nazwiska. Dane z kart poparcia dostaje tylko komitet, a przy sprawdzaniu Marszałek Sejmu i PKW.</li>
-   </ol>
-   <p class="sw-note">${D.bielik.model}. W wersji pokazowej odtwarzamy prawdziwe odpowiedzi modelu wygenerowane wcześniej; uruchomiona lokalnie z Bielikiem, aplikacja redaguje dowolne propozycje na żywo.</p>`};
+  const it=[['shield','Jedna osoba, jeden głos','Głosujesz po potwierdzeniu tożsamości w mObywatelu.','Boty i farmy kont nie mają wstępu, a poparcia nie da się „nabić” kontami-widmami. Inni widzą liczby, nie nazwiska: przy wersji tylko imię i inicjał autora.'],
+   ['tree','Wersje jak gałęzie','Każdy może zaproponować zmianę; poprzednie wersje zostają.','Poprawka tworzy nową wersję w drzewie. Każde dwie wersje można porównać przez ich wspólnego przodka, więc widać, co dokładnie zmieniła każda gałąź.'],
+   ['up','Ranking mierzy przekonywanie','Liczy się, czy zmiana zmienia zdanie ludzi.','Przy każdym głosie sprawdzamy, jak ta sama osoba głosowała na najbliższą wcześniejszą wersję (algorytm NRA). Przekonany przeciwnik liczy się podwójnie, utracony zwolennik też. Wynik to dolna granica przedziału ufności, więc wersja, którą widziało niewiele osób, nie wygra przypadkiem.'],
+   ['spark','Bielik pomaga, człowiek decyduje','Polski model streszcza i zapisuje poprawki językiem ustawy.','Bielik 11B (SpeakLeash) streszcza projekty, wykrywa podobne pomysły i przekłada propozycje pisane zwykłym językiem na przepisy. Jego teksty są zawsze oznaczone i trzeba je przeczytać przed publikacją. W pokazie odtwarzamy odpowiedzi wygenerowane wcześniej.'],
+   ['para','Od deklaracji do Sejmu','120 000 deklaracji, komitet, 100 000 podpisów na papierze.','Głos „popieram” w aplikacji to deklaracja bez mocy prawnej. Gdy najlepsza wersja zbierze 120 000 deklaracji, autorzy zakładają komitet (min. 15 osób), zbierają 1000 podpisów i zawiadamiają Marszałka Sejmu; od tej chwili tekst jest zamrożony. Po ogłoszeniu mają 3 miesiące na 100 000 podpisów. Aplikacja przygotowuje kartę z danymi i kodem QR: podpisujesz ją odręcznie i wysyłasz listem (ustawa z 24 czerwca 1999 r., art. 5–13).'],
+   ['sign','Podpis w aplikacji: postulat','Proponujemy podpis w mObywatelu przez portal poparcia.','W Sejmie jest poselski projekt takiej zmiany. Aplikacja pokazuje, jak by to działało, i wyraźnie oznacza, że dziś taki podpis nie byłby ważny.']];
+  return {title:'Jak to działa',html:`<div class="sw-how">${it.map(([i,t,s,l])=>`<details><summary><i>${ico(i)}</i><span><b>${t}</b><small>${s}</small></span>${ico('chev')}</summary><p>${l}</p></details>`).join('')}</div>`};
  }
 };
 function projZbiorka(p){
- const v=p.wersje[0],signed=SWV[p.id].karta||SWV[p.id].podpis;
+ const v=p.wersje[0],signed=SWV[p.id].karta,cur6=p.przebieg.findIndex(s=>s[2]==='on');
  return {title:'Projekt ustawy',html:`
-  <div class="sw-meta"><span class="sw-pill zbiorka">${FAZA[p.faza]}</span>${p.kategoria}</div>
-  <h2>${p.tytul}</h2><p class="lead">${p.akt}</p>${phases(p.faza)}
-  <div class="ui pad"><div class="sw-bar" style="margin-top:0"><span style="width:${p.podpisy/p.prog*100}%"></span></div>
-   <div class="sw-nums"><span><b>${fmt(p.podpisy)}</b> z ${fmt(p.prog)} podpisów dotarło</span><span>zostało <b>${dniDo(p.koniec)}</b> dni</span></div>
-   <div class="sw-nums" style="margin-top:6px"><span>${fmt(p.karty)} kart wygenerowanych w aplikacji</span><span>dziś +${fmt(p.dzis)}</span></div>
-   <div class="sw-nums" style="margin-top:6px"><span>${p.komitet}</span></div></div>
-  <h3>Przebieg zgodnie z ustawą</h3><div class="ui pad">${steps(p.przebieg)}</div>
-  <div class="sw-ai" style="margin-top:12px">${aiTag('Streszczenie: Bielik 11B')}<p>${p.streszczenie.replace(/\n+/g,' ')}</p></div>
-  <h3>Tekst zamrożony do zbiórki</h3>${plainLaw(v.jednostki)}
-  <p class="sw-note">Tę wersję wybrało w aplikacji ${fmt(v.za)} osób. Od przyjęcia zawiadomienia przez Marszałka Sejmu tekstu nie wolno zmienić (art. 7 ust. 2 ustawy), więc poprawki do niego nie są już przyjmowane.</p>
-  <button class="sw-big" id="swSign"${signed?' disabled style="opacity:.55"':''}>${signed?rz('Karta poparcia przygotowana','Karta poparcia przygotowana'):'Poprzyj: karta do podpisu'}</button>
-  <button class="sw-big ghost" id="swApp" style="margin-top:8px">Podpis w aplikacji (postulat)</button>`,
-  bind(r){const s=r.querySelector('#swSign');if(!signed)s.onclick=()=>toChat('Chcę poprzeć projekt o bezpłatnym parkingu przy szpitalach',()=>S.swPodpis(true));r.querySelector('#swApp').onclick=()=>toChat('Jak wyglądałby podpis w aplikacji?',()=>signApp())}};
+  ${head(p)}${bielikMore(p)}
+  ${kpi([{v:fmt(p.podpisy),l:`z ${fmt(p.prog)} podpisów`,bar:p.podpisy/p.prog*100,cls:'zbiorka'},{v:dniDo(p.koniec),l:`dni, do ${datS(p.koniec)}`},{v:'+'+fmt(p.dzis),l:'podpisów dziś'}])}
+  ${rowsH([['droga','Droga ustawowa',`krok ${cur6+1} z ${p.przebieg.length}: ${p.przebieg[cur6][0].toLowerCase()}`],['tekst','Tekst projektu','zamrożony do końca zbiórki, art. 7 ust. 2']])}
+  <p class="sw-hint">${fmt(p.karty)} osób przygotowało już kartę w aplikacji. Zbiera ${p.komitet}.</p>`,
+  foot:`<button class="sw-primary${signed?' done':''}" data-a="karta">${signed?ico('check')+'Karta przygotowana, pokaż':ico('sign')+'Poprzyj: karta do podpisu'}</button>`,
+  bind(r){on(r,'[data-a="karta"]',()=>bsKarta(signed?'karta':'dane'));on(r,'[data-r]',d=>d.r==='droga'?bsDroga(p):open('tekst',{pid:p.id,vid:v.id}))}};
 }
-function projSejm(p){
+function projSejm(p){const w=SWV[p.id].obs;
  return {title:'Projekt ustawy',html:`
-  <div class="sw-meta"><span class="sw-pill sejm">${FAZA[p.faza]}</span>${p.kategoria}</div>
-  <h2>${p.tytul}</h2><p class="lead">${p.akt}</p>${phases(p.faza)}
-  <div class="sw-ai">${aiTag('Streszczenie')}<p>${p.streszczenie}</p></div>
-  <h3>Przebieg</h3>
-  <div class="ui"><div class="rows" style="padding-top:4px">${p.etapy.map(([k,v])=>`<div class="row"><span>${k}</span><b>${v}</b></div>`).join('')}</div></div>
-  <p class="sw-note">Obywatelski projekt nie przepada z końcem kadencji Sejmu. Powiadomimy Cię o kolejnych czytaniach i głosowaniu.</p>`};
+  ${head(p)}${more('Więcej o projekcie',`<p>${p.streszczenie}</p>`)}
+  ${kpi([{v:fmt(p.podpisy),l:'podpisów zebrał komitet',bar:100,cls:'sejm'},{v:'25.11.2026',l:'termin I czytania'}])}
+  <h3>Przebieg</h3><div class="sw-card2">${steps(p.etapy.map(([k,v],i)=>[k,v,i<p.etapy.length-1?'done':'on']))}</div>
+  <p class="sw-hint">Obywatelski projekt nie przepada z końcem kadencji Sejmu (art. 4 ust. 3 ustawy).</p>`,
+  foot:`<button class="sw-primary${w?' done':''}" data-a="obs">${ico(w?'check':'swbell')}${w?'Obserwujesz projekt':'Obserwuj: powiadom o głosowaniu'}</button>`,
+  bind(r){on(r,'[data-a="obs"]',()=>{SWV[p.id].obs=!w;refresh();if(!w)showToast(`${ico('check')}<span>Powiadomimy Cię o kolejnych czytaniach i głosowaniu w Sejmie.</span>`)})}};
 }
-function steps(list){return `<ol class="sw-flow">${list.map(([t,d,st])=>`<li class="${st||''}"><b>${t}</b><small>${d}</small></li>`).join('')}</ol>`}
-function pillsFor(p,v){const b=best(p),out=[];if(v.id===b.id)out.push('<span class="sw-pill best">★ najlepsza w rankingu</span>');if(v.id===p.obiecujaca)out.push('<span class="sw-pill new">nowa, obiecująca</span>');if(v.mine)out.push('<span class="sw-pill new">Twoja wersja</span>');
- const m=SWV[p.id][v.id];if(m)out.push(`<span class="sw-pill ${m===1?'best':'zbiorka'}">${m===1?rz('poparłaś','poparłeś'):rz('byłaś przeciw','byłeś przeciw')}</span>`);return out.length?`<div class="sw-meta" style="margin:0">${out.join('')}</div>`:''}
-function nraBar(v){const s=v.stat,t=Object.values(s).reduce((a,b)=>a+b,0)||1;return `<div class="stack" aria-hidden="true">${['ra','aa','na','nr','rr','ar'].map(k=>`<span class="${KAT[k][1]}" style="width:${s[k]/t*100}%"></span>`).join('')}</div>`}
-function nraList(v){const s=v.stat;return `<dl>${['na','aa','ra','nr','rr','ar'].map(k=>`<dt class="${KAT[k][1]}"></dt><dd>${KAT[k][0]}</dd><dd class="n">${fmt(s[k])}</dd>`).join('')}</dl>
- <div class="hint">Przekonała ${fmt(s.ra)} osób, które były przeciw wcześniejszej wersji, i straciła ${fmt(s.ar)} dotychczasowych zwolenników.</div>`}
-function voteBox(p,v){const m=SWV[p.id][v.id];
- return `<div class="sw-vote"><button class="za${m===1?' on':''}" data-vote="1" data-v="${v.id}">${ico('up')}Popieram</button><button class="pr${m===-1?' on':''}" data-vote="-1" data-v="${v.id}">${ico('down')}Jestem przeciw</button></div>`}
-function bindVote(r,p,v){r.querySelectorAll('[data-vote]').forEach(b=>b.onclick=()=>{const val=+b.dataset.vote;if(SWV[p.id][v.id]===val)return;const res=vote(p.id,v.id,val);
- const y=sheet.querySelector('.body').scrollTop;render();sheet.querySelector('.body').scrollTop=y;showToast(`${ico('check')} Głos zapisany. `+voteMsg(p,res,val).replace(/<\/?b>/g,''))})}
-function lca(p,a,b){const s=new Set();let c=ver(p,a);while(c){s.add(c.id);c=c.rodzic&&ver(p,c.rodzic)}c=ver(p,b);while(c&&!s.has(c.id))c=c.rodzic&&ver(p,c.rodzic);return c||p.wersje[0]}
 
-/* ---------- version tree (tidy layout, radius = votes, colour = ranking score) ---------- */
-function treeSVG(p,sel){
- const kids={},root=p.wersje.find(v=>!v.rodzic);p.wersje.forEach(v=>{if(v.rodzic)(kids[v.rodzic]=kids[v.rodzic]||[]).push(v.id)});
- const pos={};let leaf=0,maxD=0;
- (function walk(id,d){maxD=Math.max(maxD,d);const k=kids[id]||[];if(!k.length){pos[id]={x:leaf++,d};return}k.forEach(c=>walk(c,d+1));const xs=k.map(c=>pos[c].x);pos[id]={x:(Math.min(...xs)+Math.max(...xs))/2,d}})(root.id,0);
- const W=340,pad=30,DY=66,H=maxD*DY+64,X=x=>leaf>1?pad+x*(W-2*pad)/(leaf-1):W/2,Y=d=>34+d*DY;
- const maxV=Math.max(...p.wersje.map(v=>v.za+v.przeciw)),R=v=>11+13*Math.sqrt((v.za+v.przeciw)/maxV);
- const lo=Math.min(...p.wersje.map(v=>v.wynik)),hi=Math.max(...p.wersje.map(v=>v.wynik));
- const col=v=>{const t=hi>lo?(v.wynik-lo)/(hi-lo):1;const c=t<.5?mix([217,219,227],[168,201,176],t*2):mix([168,201,176],[46,125,50],(t-.5)*2);return `rgb(${c.join(',')})`};
- const b=best(p),hot=new Set();let c=b;while(c){hot.add(c.id);c=c.rodzic&&ver(p,c.rodzic)}
- const edges=p.wersje.filter(v=>v.rodzic).map(v=>{const a=pos[v.rodzic],z=pos[v.id];const x1=X(a.x),y1=Y(a.d),x2=X(z.x),y2=Y(z.d),my=(y1+y2)/2;return `<path class="edge${hot.has(v.id)?' hot':''}" d="M${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2}"/>`}).join('');
- const nodes=p.wersje.map(v=>{const x=X(pos[v.id].x),y=Y(pos[v.id].d),r=R(v),m=SWV[p.id][v.id];
-  return `<g class="node${v.id===sel?' sel':''}" data-v="${v.id}" role="button" aria-label="Wersja ${v.nr}: ${escH(v.tytul)}" tabindex="0">
-   ${v.id===b.id?`<circle class="ring" cx="${x}" cy="${y}" r="${r+5}"/>`:''}${v.id===p.obiecujaca?`<circle class="ring new" cx="${x}" cy="${y}" r="${r+5}"/>`:''}
-   <circle class="c" cx="${x}" cy="${y}" r="${r}" fill="${col(v)}"/>
-   <text x="${x}" y="${y+4}" text-anchor="middle">${v.nr}</text>
-   ${m?`<circle class="mine" cx="${x+r*.75}" cy="${y-r*.75}" r="4"/>`:''}</g>`}).join('');
- return `<svg class="sw-tree" viewBox="0 0 ${W} ${H}" role="group" aria-label="Drzewo wersji projektu">${edges}${nodes}</svg>`;
+/* ---------- version tree as rows: rails on the left, like a commit graph ---------- */
+function treeRows(p){
+ const kids={},root=p.wersje.find(v=>!v.rodzic),b=best(p),hot=new Set();let c=b;while(c){hot.add(c.id);c=c.rodzic&&ver(p,c.rodzic)}
+ p.wersje.forEach(v=>{if(v.rodzic)(kids[v.rodzic]=kids[v.rodzic]||[]).push(v)});
+ Object.values(kids).forEach(k=>k.sort((x,y)=>(hot.has(y.id)-hot.has(x.id))||x.nr-y.nr));
+ const out=[];
+ (function walk(v,d,cont,last){const k=kids[v.id]||[];out.push({v,d,cont,last,kids:k.length>0,hotIn:hot.has(v.id)&&d>0,hotDown:hot.has(v.id)&&v.id!==b.id});
+  k.forEach((ch,i)=>walk(ch,d+1,d>0?[...cont,!last]:cont,i===k.length-1))})(root,0,[],true);
+ return out;
 }
-const mix=(a,b,t)=>a.map((x,i)=>Math.round(x+(b[i]-x)*t));
+function rail(d,cont,last,kids,hotIn,hotDown,c,nr){
+ const S=18,H=60,m=H/2,R=11,x=i=>i*S+S/2+2,W=x(d)+R+4;let s='';
+ cont.forEach((on,j)=>{if(on)s+=`<path d="M${x(j)} 0V${H}"/>`});
+ if(d>0){if(!last)s+=`<path d="M${x(d-1)} ${m}V${H}"/>`;s+=`<path class="${hotIn?'hot':''}" d="M${x(d-1)} 0V${m-6}Q${x(d-1)} ${m} ${x(d-1)+6} ${m}H${x(d)-R}"/>`}
+ if(kids)s+=`<path class="${hotDown?'hot':''}" d="M${x(d)} ${m+R}V${H}"/>`;
+ s+=`<circle cx="${x(d)}" cy="${m}" r="${R}" fill="${c.bg}"/><text x="${x(d)}" y="${m+4}" fill="${c.ink}">${nr}</text>`;
+ return `<svg class="rail" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${s}</svg>`;
+}
 
-/* ---------- chat scenarios ---------- */
-const park=()=>proj('parking'),wsp=()=>proj('wspolnoty');
-S.swStart=async()=>{
- await say('Tu możesz współtworzyć obywatelskie projekty ustaw: czytać je, proponować zmiany, głosować nad wersjami i podpisywać się pod tymi, które trafią do zbiórki. Każdy głos jest potwierdzony Twoją tożsamością, więc liczy się jedna osoba, jeden głos.');
- chips([{label:'Przeglądaj projekty',go:()=>open('lista')},{label:'Mam pomysł na zmianę prawa',go:S.swPomysl},{label:'Trwające zbiórki podpisów',go:()=>S.swPodpis()}]);
-};
-S.swPomysl=async()=>{
- await say('Opisz swój pomysł jednym zdaniem. Najpierw sprawdzę, czy ktoś nie pisze już podobnego projektu: razem łatwiej zebrać 100 000 podpisów.');
- pending=t=>S.swIdea(t);
- chips([{label:'Głosowanie wspólnoty w aplikacji',say:'Chcę, żeby wspólnota mieszkaniowa mogła głosować nad uchwałami w aplikacji, a nie tylko na zebraniach.',go:()=>S.swIdea()}]);
-};
-S.swIdea=async(t)=>{
- if(t&&!/wspoln|uchwal|zebrani|mieszkan/.test(norm(t))){await say('W wersji pokazowej sprawdzam podobne projekty dla jednego przykładu. Wybierz go poniżej, a pokażę, jak działa wyszukiwanie duplikatów.');return S.swPomysl()}
+/* ---------- version details ---------- */
+function bsVersion(p,v){
+ const b=best(p),par=v.rodzic&&ver(p,v.rodzic);
+ bs(`Wersja ${v.nr}`,`${pillsFor(p,v)}<h3 class="bt">${v.tytul}</h3><div class="sw-who">${v.autor} · ${dataPL(v.data)}${par?` · z wersji ${par.nr}`:''}</div>
+  ${v.zmiana?`<p class="sw-chg">${aiTag()}${v.zmiana}</p>`:''}
+  ${kpi([{v:`${Math.round(v.wynik*100)}<em>/100</em>`,l:'ocena rankingu'},{v:fmt(v.za),l:'za'},{v:fmt(v.przeciw),l:'przeciw'}])}
+  ${nraMatrix(v)}
+  <div class="sw-foot inl">${voteFoot(p,v,false)}</div>
+  <div class="sw-two"><button class="sw-ghost" data-a="tekst">${ico('doc')}Czytaj tekst</button><button class="sw-ghost" data-a="cmp">${ico('cmp')}Porównaj z ${v.id===b.id?(par?'wersją '+par.nr:'wersją 1'):'prowadzącą'}</button></div>`,
+  bb=>{bindVote(bb,p,()=>bsVersion(p,ver(p,v.id)));on(bb,'[data-a]',d=>{closeBs();if(d.a==='tekst')open('tekst',{pid:p.id,vid:v.id});else open('porownaj',{pid:p.id,a:v.id===b.id?(v.rodzic||v.id):b.id,b:v.id})})});
+}
+
+/* ---------- new idea: duplicate check by Bielik ---------- */
+const IDEA='Chcę, żeby wspólnota mieszkaniowa mogła głosować nad uchwałami w aplikacji, a nie tylko na zebraniach.';
+function bsIdea(){
+ bs('Zgłoś projekt ustawy',`<p class="sw-hint">Najpierw sprawdzimy, czy ktoś nie pisze już podobnego projektu: razem łatwiej zebrać 100 000 podpisów.</p>
+  <button class="sw-opt" data-i="1"><b>Głosowanie wspólnoty w aplikacji</b><small>„${IDEA}”</small><em>Sprawdź podobne projekty ›</em></button>
+  <p class="sw-hint s">W pokazie Bielik pracuje na przygotowanym przykładzie.</p>`,bb=>on(bb,'.sw-opt',()=>ideaCheck(bb)));
+}
+async function ideaCheck(bb){
+ await thinking(bb,'Bielik szuka podobnych projektów…');
+ const p=wsp();
+ bb.innerHTML=`<div class="sw-bielik">${aiTag()}<p>${D.dedup.odpowiedz.replace(/"([^"]+)"/g,'„$1”')}</p></div>${projCard(p)}
+  <button class="sw-primary" data-k="amend">${ico('pen')}Zaproponuj w nim poprawkę</button>
+  <button class="sw-ghost wide" data-k="new">Mimo to załóż nowy projekt</button>`;
+ on(bb,'.sw-proj',()=>{closeBs();open('projekt',{pid:p.id})});
+ on(bb,'[data-k="amend"]',()=>{openAt('projekt',{pid:p.id});bsAmend()});
+ on(bb,'[data-k="new"]',(d,b)=>{b.outerHTML=`<p class="sw-hint">Nowy projekt zakładasz w trzech krokach: opisujesz problem, Bielik pomaga napisać pierwszą wersję przepisu, a Ty wybierasz zmienianą ustawę. Przed publikacją jeszcze raz pokażemy podobne projekty, żeby głosy się nie rozproszyły.</p>`});
+}
+
+/* ---------- amendment: plain words -> statute language (Bielik) -> new version ---------- */
+const wsp=()=>proj('wspolnoty'),park=()=>proj('parking');
+function bsAmend(){
  const p=wsp(),b=best(p);
- await say(`<span class="sw-ai-inline">${ico('spark')}Bielik</span><br>${D.dedup.odpowiedz||'Podobny projekt już istnieje.'}`);
- await info({icon:'para',title:p.tytul,body:p.krotki,rows:[['Wersje',String(p.wersje.length)],['Popiera',fmt(p.popierajacy)+' osób'],['Prowadzi','wersja '+b.nr+': '+b.tytul]],source:'Inicjatywy obywatelskie'});
- chips([{label:'Pokaż projekt',go:()=>open('projekt',{pid:'wspolnoty'})},{label:'Zaproponuj w nim zmianę',go:()=>S.swPoprawka()},{label:'Mimo to załóż nowy',go:async()=>{await say('Nowy projekt zakładasz w trzech krokach: opisujesz problem, Bielik pomaga napisać pierwszą wersję przepisu, a Ty wybierasz, którą ustawę zmieniasz. Zanim go opublikujesz, pokażę Ci jeszcze raz podobne projekty, żeby głosy się nie rozproszyły.')}}]);
-};
-S.swPoprawka=async()=>{
- const p=wsp(),b=best(p);
- await say(`Zmianę dopiszemy do wersji, która prowadzi w rankingu: <b>wersja ${b.nr}, „${b.tytul}”</b>. Napisz zwykłymi słowami, co chcesz zmienić, a Bielik zapisze to językiem ustawy.`);
- pending=t=>SW.live?draftLive(t):(async()=>{await say('W wersji pokazowej Bielik pracuje na przygotowanych przykładach. Wybierz jeden z nich. Gdy aplikację uruchomisz lokalnie z Bielikiem, wpiszesz dowolną zmianę.');S.swPoprawka()})();
- chips(D.poprawki.map(x=>({label:x.chip,say:x.prosba,go:()=>draft(x)})));
- if(SW.live)await say(`<span class="sw-live"></span> Bielik działa na tym komputerze, więc możesz też wpisać własną propozycję.`);
-};
-async function draft(x,live){
+ bs('Zaproponuj poprawkę',`<p class="sw-hint">Twoja zmiana trafi do wersji <b>${b.nr}: ${b.tytul}</b>, która prowadzi w rankingu. Wybierz propozycję, a Bielik zapisze ją językiem ustawy.</p>
+  ${D.poprawki.map((x,i)=>`<button class="sw-opt" data-i="${i}"><b>${x.chip}</b><small>„${x.prosba}”</small></button>`).join('')}
+  ${SW.live?`<div class="sw-own"><textarea id="swOwn" rows="3" placeholder="Albo napisz własną propozycję zwykłymi słowami"></textarea><button class="sw-primary" id="swOwnGo"><span class="sw-live"></span>Zredaguj z Bielikiem (na żywo)</button></div>`:`<p class="sw-hint s">W pokazie Bielik pracuje na przygotowanych przykładach. Uruchomiona lokalnie z Bielikiem aplikacja przyjmie dowolną propozycję.</p>`}`,
+  bb=>{on(bb,'.sw-opt',async d=>{await thinking(bb,'Bielik zapisuje poprawkę językiem ustawy…');amendReview(bb,D.poprawki[+d.i],false)});
+   const g=bb.querySelector('#swOwnGo');if(g)g.onclick=()=>{const t=bb.querySelector('#swOwn').value.trim();if(t)draftLive(bb,t)}});
+}
+function amendReview(bb,x,live){
  const p=wsp(),base=ver(p,x.baza||best(p).id);
- if(!live){const ty=el('<div class="typing"><i></i><i></i><i></i></div>');msgs.append(ty);end();await sleep(1500);ty.remove()}
- const ops=diffUnits(txt(base),x.tekst.join('\n'));
- await info({icon:'pen',title:'Twoja poprawka w języku ustawy',body:`${aiTag(live?'Bielik 11B, na żywo':'Bielik 11B')}<div style="margin:8px 0 10px">${x.streszczenie}</div>${lawHTML(ops,{onlyChanged:true})}`,
-  note:'Pokazuję tylko zmienione jednostki. Tekst napisał model językowy: przeczytaj go, zanim opublikujesz.',source:'Na bazie wersji '+base.nr});
- await confirmCard({icon:'tree',title:'Opublikować jako nową wersję?',rows:[['Na bazie','wersja '+base.nr+': '+base.tytul],['Autor',autor()+' (tożsamość z mObywatela)'],['Widoczność','publiczna, z imieniem i inicjałem'],['Twój głos','za, automatycznie']],label:'Opublikuj',
-  then:async()=>{
-   const nr=p.wersje.length+1,id='s'+nr,st={na:1,aa:0,ra:0,nr:0,rr:0,ar:0};
-   const anc=nearestRated(p,base.id)||(SWV[p.id][base.id]?base.id:null);
-   if(anc){st.na=0;st[SWV[p.id][anc]===1?'aa':'ra']=1}
-   p.wersje.push({id,nr,rodzic:base.id,tytul:x.chip||'Poprawka '+autor(),autor:autor(),data:new Date().toISOString().slice(0,10),jednostki:x.tekst,zmiana:x.streszczenie,stat:st,za:1,przeciw:0,wynik:score(st),tydzien:1,mine:true,_k:Object.keys(st).find(k=>st[k])});
-   SWV[p.id][id]=1;
-   await result({title:'Wersja '+nr+' opublikowana',rows:[['Gałąź','od wersji '+base.nr],['Głosy','1 za (Twój)'],['Ranking','ocena pojawi się, gdy zagłosuje więcej osób']],source:'Inicjatywy obywatelskie, godz. '+now()});
-   await say('Powiadomię osoby, które głosowały na wersję '+base.nr+', że jest nowa propozycja. Ranking najpierw ocenia nowe wersje ostrożnie: musi je zobaczyć wystarczająco dużo osób.');
-   chips([{label:'Pokaż w drzewie',go:()=>open('drzewo',{pid:'wspolnoty',sel:id})},{label:'Porównaj z wersją '+base.nr,go:()=>open('porownaj',{pid:'wspolnoty',a:base.id,b:id})}]);
-  }});
+ bb.innerHTML=`<div class="sw-bielik">${aiTag(live?'Bielik 11B, na żywo':'Bielik 11B')}<p>${x.streszczenie}</p></div>
+  ${lawHTML(diffUnits(txt(base),x.tekst.join('\n')),{onlyChanged:true})}
+  <p class="sw-warn">${ico('info')}<span>Tekst napisał model językowy. Przeczytaj go, zanim opublikujesz. Pokazujemy tylko zmienione jednostki.</span></p>
+  ${dl([['Na bazie',`wersja ${base.nr}: ${base.tytul}`],['Autor',autor()+' (tożsamość z mObywatela)'],['Widoczność','publiczna, imię i inicjał'],['Twój głos','za, automatycznie']])}
+  <div class="sw-two"><button class="sw-ghost" data-k="back">Inna propozycja</button><button class="sw-primary" data-k="pub">Opublikuj</button></div>`;
+ bb.scrollTop=0;
+ on(bb,'[data-k="back"]',()=>bsAmend());
+ on(bb,'[data-k="pub"]',async()=>{await faceid();publish(p,base,x)});
 }
-S.swNowa=async()=>{
- const p=wsp(),v=ver(p,p.obiecujaca),par=ver(p,v.rodzic);
- await say(`W projekcie <b>${p.tytul}</b> pojawiła się wersja ${v.nr}: „${v.tytul}”. Autor: ${v.autor}.`);
- await info({icon:'tree',title:'Co zmienia wersja '+v.nr,body:`${aiTag()}<div style="margin:8px 0 10px">${v.zmiana}</div>${lawHTML(diffUnits(txt(par),txt(v)),{onlyChanged:true})}`,rows:[['Głosy',fmt(v.za)+' za, '+fmt(v.przeciw)+' przeciw'],['Ocena rankingu',Math.round(v.wynik*100)+'/100']],source:'Porównanie z wersją '+par.nr});
- const vt=val=>async()=>{const r=vote(p.id,v.id,val);await say(voteMsg(p,r,val));chips([{label:'Pokaż w drzewie',go:()=>open('drzewo',{pid:p.id,sel:v.id})},{label:'Pokaż cały projekt',go:()=>open('projekt',{pid:p.id})}])};
- chips([{label:'Popieram',go:vt(1)},{label:'Jestem przeciw',go:vt(-1)},{label:'Pokaż w drzewie',go:()=>open('drzewo',{pid:p.id,sel:v.id})}]);
-};
-S.swPodpis=async(direct)=>{
- const p=park();
- if(!direct){
-  await say(`Projekt <b>${p.tytul}</b> zbiera podpisy: do komitetu dotarło ${fmt(p.podpisy)} z ${fmt(p.prog)}. Zostało ${dniDo(p.koniec)} dni.`);
-  await info({icon:'para',title:p.tytul,body:`${aiTag()}<div style="margin-top:8px">${p.streszczenie.replace(/\n+/g,' ')}</div>`,rows:[['Komitet',p.komitet],['Podpisy',fmt(p.podpisy)+' / '+fmt(p.prog)],['Zbiórka do',new Date(p.koniec).toLocaleDateString('pl-PL')]],source:'Wersja zamrożona do zbiórki'});
-  chips([{label:'Poprzyj projekt',go:sign},{label:'Przeczytaj projekt',go:()=>open('projekt',{pid:'parking'})},{label:'Podpis w aplikacji (postulat)',go:signApp}]);
-  return;
- }
- sign();
-};
-async function sign(){
- const p=park();
- if(SWV[p.id].karta){await say(rz('Już przygotowałaś','Już przygotowałeś')+' kartę poparcia dla tego projektu. Jeśli jeszcze jej nie wysłałeś, znajdziesz ją w Plikach.');return}
- await say('Dziś ważny jest tylko własnoręczny podpis na wykazie poparcia (art. 9 ust. 2 ustawy). Przygotuję kartę z Twoimi danymi z rejestru PESEL: wystarczy ją wydrukować, podpisać i wysłać do komitetu.');
- await confirmCard({icon:'print',title:'Przygotować kartę poparcia?',
-  rows:[['Projekt',p.tytul],['Komitet',p.komitet],['Imię i nazwisko',OS.moje.imie_nazwisko],['PESEL',maskP(OS.moje.pesel)],['Adres zamieszkania',OS.moje.adres],['Wysyłka','list albo paczkomat do komitetu, do '+new Date(p.koniec).toLocaleDateString('pl-PL')]],
-  note:'Udzielonego poparcia nie można wycofać (art. 9 ust. 3). Dane z karty zobaczy komitet, a przy sprawdzaniu podpisów Marszałek Sejmu i PKW.',
-  label:'Przygotuj kartę',source:'Rejestr PESEL · wzór wykazu poparcia',
-  then:async()=>{
-   p.karty++;SWV[p.id].karta=1;
-   await card(`<div class="ui"><div class="hd"><div class="ic">${ico('print')}</div><div class="tt">Karta poparcia do druku</div></div>
-    <div class="body"><div class="sw-card">
-     <div class="h"><b>${p.komitet}</b><span>Wykaz obywateli popierających projekt: ${p.akt.replace(/^Projekt /,'projekt ')} („${p.tytul}”)</span></div>
-     <div class="r"><span>Imię i nazwisko</span><b>${OS.moje.imie_nazwisko}</b></div><div class="r"><span>Adres zamieszkania</span><b>${OS.moje.adres}</b></div>
-     <div class="r"><span>PESEL</span><b>${OS.moje.pesel.split('').join(' ')}</b></div><div class="r sig"><span>Własnoręczny podpis</span><b></b></div>
-     <div class="q">${qrSVG(17)}<small>Kod na marginesie przyspiesza liczenie kart w komitecie. Zawiera numer karty, nie Twoje dane.</small></div></div></div>
-    <div class="note">Karta trafiła do Plików i do skrzynki. Pokazuję ją w formie poglądowej; w pełnej wersji odpowiada urzędowemu wzorowi wykazu.</div></div>`);
-   await result({title:'Karta gotowa, czekamy na list',rows:[['Co teraz','wydrukuj, podpisz odręcznie, wyślij'],['Termin','list musi dotrzeć przed '+new Date(p.koniec).toLocaleDateString('pl-PL')],['Status','powiadomię Cię, gdy komitet ją policzy']],source:'Inicjatywy obywatelskie, godz. '+now()});
-   chips([{label:'Przypomnij za 3 dni',go:()=>result({title:'Przypomnienie ustawione',rows:[['Kiedy','za 3 dni, 18:00'],['Treść','Wyślij kartę poparcia: '+p.tytul]]})},{label:'A gdyby można było podpisać w aplikacji?',go:signApp}]);
-  }});
+function publish(p,base,x){
+ const nr=p.wersje.length+1,id='s'+nr,st={na:1,aa:0,ra:0,nr:0,rr:0,ar:0};
+ const anc=nearestRated(p,base.id)||(SWV[p.id][base.id]?base.id:null);
+ if(anc){st.na=0;st[SWV[p.id][anc]===1?'aa':'ra']=1}
+ p.wersje.push({id,nr,rodzic:base.id,tytul:x.chip||'Poprawka '+autor(),autor:autor(),data:new Date().toISOString().slice(0,10),jednostki:x.tekst,zmiana:x.streszczenie,stat:st,za:1,przeciw:0,wynik:score(st),tydzien:1,mine:true,_k:Object.keys(st).find(k=>st[k])});
+ SWV[p.id][id]=1;closeBs();
+ stack=[{name:'lista',args:{}},{name:'projekt',args:{pid:p.id}},{name:'wersje',args:{pid:p.id,widok:'drzewo',hl:id}}];render();show();
+ showToast(`${ico('check')}<span>Wersja ${nr} opublikowana. Powiadomimy osoby, które głosowały na wersję ${base.nr}. Ranking ocenia nowe wersje ostrożnie, dopóki nie zobaczy ich więcej osób.</span>`);
 }
-async function signApp(){
- const p=park();
- await say('Tak wyglądałoby poparcie, gdyby Sejm przyjął nasz <b>postulat</b>: podpis osobisty w mObywatelu przez portal poparcia, bez drukowania i poczty. Taki poselski projekt już jest w Sejmie. <b>Dziś ten podpis nie byłby jeszcze ważny.</b>');
- await confirmCard({icon:'sign',title:'Poparcie projektu ustawy (postulat)',
-  rows:[['Projekt',p.tytul],['Komitet',p.komitet],['Imię i nazwisko',OS.moje.imie_nazwisko],['PESEL',maskP(OS.moje.pesel)],['Adres zamieszkania',OS.moje.adres],['Podpis','podpis osobisty w mObywatelu']],
-  note:'W tym modelu komitet widziałby tylko liczbę podpisów, a dane trafiałyby wprost do sprawdzenia przez Marszałka Sejmu i PKW. Jeden PESEL to jeden podpis.',
-  label:'Podpisz (pokaz)',source:'Rejestr PESEL · portal poparcia (postulat)',
-  then:async()=>{
-   SWV[p.id].podpis=1;
-   await result({title:'Tak wyglądałoby potwierdzenie',rows:[['Podpis','złożony w aplikacji (pokaz)'],['Godzina',now()],['Ważność dziś','brak: wymagana karta papierowa']],source:'Postulat zmiany ustawy o wykonywaniu inicjatywy ustawodawczej'});
-   chips([{label:'Przygotuj kartę do podpisu',go:sign},{label:'Inne projekty',go:()=>open('lista')}]);
-  }});
+
+/* ---------- support: printable card today, in-app signature as a postulate ---------- */
+function bsKarta(step='dane'){
+ const p=park(),o=OS.moje,until=datS(p.koniec);
+ if(step==='dane')bs('Poprzyj projekt',`<p class="sw-hint">Dziś ważny jest tylko własnoręczny podpis na papierowym wykazie poparcia (art. 9 ust. 2 ustawy). Uzupełnimy kartę Twoimi danymi z rejestru PESEL.</p>
+  ${dl([['Projekt',p.tytul],['Imię i nazwisko',o.imie_nazwisko],['PESEL',maskP(o.pesel)],['Adres',o.adres],['Komitet',p.komitet]])}
+  <p class="sw-warn">${ico('info')}<span>Poparcia nie można wycofać (art. 9 ust. 3). Dane zobaczy komitet, a przy sprawdzaniu Marszałek Sejmu i PKW.</span></p>
+  <button class="sw-primary" data-k="make">${ico('print')}Przygotuj kartę</button>
+  <button class="sw-link" data-k="post">A gdyby można było podpisać w aplikacji? Postulat ›</button>`,bb=>{
+   on(bb,'[data-k="make"]',async()=>{await faceid();p.karty++;SWV[p.id].karta=1;refresh();bsKarta('karta')});on(bb,'[data-k="post"]',()=>bsKarta('postulat'))});
+ if(step==='karta')bs('Karta poparcia',`<div class="sw-print"><div class="sw-card">
+   <div class="h"><b>${p.komitet}</b><span>Wykaz obywateli popierających projekt ustawy o zmianie ustawy o działalności leczniczej („${p.tytul}”)</span></div>
+   <div class="r"><span>Imię i nazwisko</span><b>${o.imie_nazwisko}</b></div><div class="r"><span>Adres zamieszkania</span><b>${o.adres}</b></div>
+   <div class="r"><span>PESEL</span><b>${o.pesel.split('').join(' ')}</b></div><div class="r sig"><span>Własnoręczny podpis</span><b></b></div>
+   <div class="q">${qrSVG(17)}<small>Kod przyspiesza liczenie kart w komitecie. Zawiera numer karty, nie Twoje dane.</small></div></div></div>
+  <ol class="sw-todo3"><li><b>Wydrukuj</b></li><li><b>Podpisz</b> odręcznie</li><li><b>Wyślij</b> do ${until}</li></ol>
+  <p class="sw-hint">List albo paczkomat do komitetu; liczy się data dotarcia.</p>
+  <div class="sw-two"><button class="sw-ghost" data-k="rem">${ico('swbell')}Przypomnij za 3 dni</button><button class="sw-primary" data-k="print">${ico('print')}Drukuj / PDF</button></div>
+  <button class="sw-link" data-k="post">A gdyby można było podpisać w aplikacji? Postulat ›</button>`,bb=>{
+   on(bb,'[data-k="print"]',()=>window.print());on(bb,'[data-k="post"]',()=>bsKarta('postulat'));
+   on(bb,'[data-k="rem"]',(d,b)=>{const t=new Date(Date.now()+3*864e5);b.disabled=true;b.innerHTML=ico('check')+'Przypomnienie ustawione';showToast(`${ico('check')}<span>Przypomnę ${t.toLocaleDateString('pl-PL',{day:'numeric',month:'long'})} o 18:00: wyślij kartę poparcia.</span>`)})});
+ if(step==='postulat')bs('Podpis w aplikacji',`<div class="sw-postulat"><span class="sw-pill new">postulat</span><p>Tak wyglądałoby poparcie, gdyby Sejm zmienił ustawę: podpis w mObywatelu przez portal poparcia, bez druku i poczty. Poselski projekt takiej zmiany jest już w Sejmie.</p></div>
+  ${dl([['Projekt',p.tytul],['Imię i nazwisko',o.imie_nazwisko],['PESEL',maskP(o.pesel)],['Podpis','podpis osobisty w mObywatelu']])}
+  <p class="sw-warn neg">${ico('info')}<span><b>Dziś taki podpis nie byłby ważny.</b> Komitet widziałby tylko liczbę podpisów, a dane trafiałyby wprost do sprawdzenia przez Marszałka Sejmu i PKW.</span></p>
+  <button class="sw-primary" data-k="sign">${ico('sign')}Podpisz (pokaz)</button>`,bb=>on(bb,'[data-k="sign"]',async()=>{await faceid();SWV[p.id].podpis=1;
+   bb.innerHTML=`<div class="sw-ok">${ico('check')}<b>Tak wyglądałoby potwierdzenie</b><small>Podpis złożony o ${now()} · ważność dziś: <b>brak</b>, wymagana karta papierowa</small></div>
+    ${SWV[p.id].karta?'':`<button class="sw-primary" data-k="card">${ico('print')}Przygotuj kartę papierową</button>`}`;on(bb,'[data-k="card"]',()=>bsKarta('dane'))}));
 }
 
 /* ---------- live drafting with a local Bielik (only when the app runs on this computer) ---------- */
-const SW={live:false,open,close};window.SW=SW;
+const SW={live:false,open,openAt,close,guide};window.SW=SW;
 (async()=>{
  if(!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||/bielik=off/.test(location.search))return;
  try{const c=new AbortController();setTimeout(()=>c.abort(),900);const r=await fetch(OLLAMA+'/api/tags',{signal:c.signal});const j=await r.json();SW.live=(j.models||[]).some(m=>m.name===BIELIK_MODEL)}catch(e){}
@@ -397,56 +418,66 @@ async function bielik(system,user,onText){
 }
 const SYS_LEGIS='Jesteś doświadczonym legislatorem. Redagujesz przepisy zgodnie z Zasadami techniki prawodawczej: zachowujesz numerację jednostek redakcyjnych, polskie cudzysłowy „…” i styl ustawy. Nie dodajesz komentarzy.';
 const SYS_PLAIN='Jesteś asystentem w aplikacji publicznej. Objaśniasz przepisy prostym, życzliwym językiem dla zwykłych ludzi. Piszesz po polsku, krótko, bez żargonu prawniczego, bez wstępów typu „Oto” i bez list punktowanych.';
-async function draftLive(t){
+async function draftLive(bb,t){
  const p=wsp(),base=best(p);
- const bub=el(`<div class="msg bot"><span class="sw-ai-inline"><span class="sw-live"></span>Bielik redaguje na żywo…</span><div class="sw-stream"></div></div>`);msgs.append(bub);end();
- const box=bub.querySelector('.sw-stream');
+ bb.innerHTML=`<div class="sw-think">${aiTag('Bielik 11B, na żywo')}<span>Bielik redaguje…</span></div><div class="sw-stream"></div>`;
+ const box=bb.querySelector('.sw-stream');
  try{
-  const text=await bielik(SYS_LEGIS,`Projekt ustawy (każda jednostka redakcyjna w osobnej linii):\n${txt(base)}\n\nPropozycja obywatela, napisana językiem potocznym:\n„${t}”\n\nWprowadź do projektu zmianę realizującą tę propozycję. Zmień tylko to, co konieczne; jeśli dodajesz ustęp, popraw numerację kolejnych ustępów i przenieś zamykający cudzysłów oraz znaki „”.” na koniec ostatniego ustępu artykułu 23a. Zwróć WYŁĄCZNIE pełny tekst projektu po zmianie, jednostka po jednostce, w osobnych liniach.`,s=>{box.textContent=s.slice(-260);end()});
+  const text=await bielik(SYS_LEGIS,`Projekt ustawy (każda jednostka redakcyjna w osobnej linii):\n${txt(base)}\n\nPropozycja obywatela, napisana językiem potocznym:\n„${t}”\n\nWprowadź do projektu zmianę realizującą tę propozycję. Zmień tylko to, co konieczne; jeśli dodajesz ustęp, popraw numerację kolejnych ustępów i przenieś zamykający cudzysłów oraz znaki „”.” na koniec ostatniego ustępu artykułu 23a. Zwróć WYŁĄCZNIE pełny tekst projektu po zmianie, jednostka po jednostce, w osobnych liniach.`,s=>{box.textContent=s.slice(-320)});
   const units=text.split('\n').map(s=>s.trim()).filter(s=>s&&!s.startsWith('```'));
   box.textContent='Gotowe. Piszę jeszcze krótkie streszczenie zmiany…';
   const sum=await bielik(SYS_PLAIN,`Poprzednia wersja projektu:\n${txt(base)}\n\nNowa wersja:\n${units.join('\n')}\n\nJednym zdaniem (do 25 słów): co zmienia nowa wersja? Zacznij od czasownika.`);
-  bub.remove();
-  await draft({tekst:units,streszczenie:sum,baza:base.id,chip:t.length>48?t.slice(0,46)+'…':t},true);
- }catch(e){bub.remove();await say('Nie udało się połączyć z Bielikiem na tym komputerze. Wybierz jeden z przygotowanych przykładów.');S.swPoprawka()}
+  amendReview(bb,{tekst:units,streszczenie:sum,baza:base.id,chip:t.length>48?t.slice(0,46)+'…':t},true);
+ }catch(e){bb.innerHTML=`<p class="sw-warn">${ico('info')}<span>Nie udało się połączyć z Bielikiem na tym komputerze. Wybierz jeden z przygotowanych przykładów.</span></p>`;setTimeout(bsAmend,1600)}
 }
 
 /* ---------- hooks into the app ---------- */
-const swIntent=n=>/parking|zbiork|podpis\w* (pod|projekt)|poprzec|poprze/.test(n)?'podpis':/co nowego|nowa wersj/.test(n)&&/glosowa|wspolnot/.test(n)?'nowa':/poprawk|zaproponow|zmiane w projekcie/.test(n)?'poprawka':/wspolnot|uchwal/.test(n)?'idea':/zmienic prawo|zmiane prawa|ustaw|inicjatyw|projekt|suweren|petycj/.test(n)?'start':null;
+// chat and home-screen shortcuts lead straight to the right place in the "Prawo" tab
+const swIntent=n=>/parking|zbiork|podpis\w* (pod|projekt)|poprzec|poprze/.test(n)?'podpis':/co nowego|nowa wersj/.test(n)&&/glosowa|wspolnot/.test(n)?'nowa':/poprawk|zaproponow|zmiane w projekcie/.test(n)?'poprawka':/wspolnot|uchwal/.test(n)?'idea':/zmienic prawo|zmiane prawa|ustaw|inicjatyw|projekt|suweren|petycj|prawo/.test(n)?'start':null;
+const GO={start:()=>openAt('lista'),podpis:()=>openAt('projekt',{pid:'parking'}),
+ nowa:()=>{const p=wsp();openAt('wersje',{pid:p.id,hl:p.obiecujaca});bsVersion(p,ver(p,p.obiecujaca))},
+ poprawka:()=>{openAt('projekt',{pid:'wspolnoty'});bsAmend()},idea:()=>{openAt('lista');bsIdea()}};
+const REPLY={start:'Projekty ustaw pisane wspólnie przez obywateli są w zakładce Prawo.',podpis:()=>{const p=park();return `Zbiórka „${p.tytul}”: ${fmt(p.podpisy)} z ${fmt(p.prog)} podpisów, zostało ${dniDo(p.koniec)} dni.`},
+ nowa:()=>{const p=wsp(),v=ver(p,p.obiecujaca);return `W projekcie „${p.tytul}” jest nowa wersja ${v.nr}: „${v.tytul}”.`},poprawka:'Poprawkę zapiszemy w projekcie o e-głosowaniu we wspólnotach.',idea:'Najpierw sprawdzę, czy ktoś nie pisze już podobnego projektu.'};
+const LABEL={start:'Otwórz Prawo',podpis:'Otwórz zbiórkę',nowa:'Zobacz nową wersję',poprawka:'Zaproponuj poprawkę',idea:'Sprawdź podobne projekty'};
 const _send=send;
 send=function(t){
  const k=t&&!pending&&swIntent(norm(t));
  if(!k)return _send(t);
- enterChat();act(()=>{addUser(t);({podpis:()=>S.swPodpis(),nowa:S.swNowa,poprawka:S.swPoprawka,idea:()=>S.swIdea(t),start:S.swStart})[k]()});
+ enterChat();act(async()=>{addUser(t);const r=REPLY[k];await say(typeof r==='function'?r():r);chips([{label:LABEL[k],go:GO[k]},...(k==='start'?[{label:'Pokaz w 2 minuty',go:()=>guide(1)}]:[])])});
 };
-const _openDoc=openDoc;openDoc=function(id){if(id==='suweren')return open('lista');return _openDoc(id)};
-// header shortcut next to the other icons
-{const b=document.createElement('button');b.className='ico swbtn';b.setAttribute('aria-label','Inicjatywy obywatelskie');b.innerHTML=ico('para');b.onclick=()=>{closeHist();open('lista')};$('#qrBtn').before(b)}
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.classList.contains('on'))back()});
+const _startTopic=startTopic;
+startTopic=function(t,fn){const k=t&&swIntent(norm(t));if(k)return GO[k]();return _startTopic(t,fn)};
+// the "Prawo" tab next to the "Dokumenty" title
+{const t=$('#title'),b=document.createElement('button');b.className='sw-tabp';b.type='button';b.textContent='Prawo';b.onclick=()=>{app.classList.remove('menu');open('lista')};t.after(b);
+ const place=()=>{const cs=getComputedStyle(t);b.style.top=cs.top;b.style.fontSize=cs.fontSize;b.style.lineHeight=cs.lineHeight;b.style.left=(t.offsetLeft+t.offsetWidth+16)+'px'};
+ place();new MutationObserver(place).observe(t,{attributes:true,childList:true,subtree:true});addEventListener('resize',place);setTimeout(place,400);if(document.fonts)document.fonts.ready.then(place)}
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(bsEl.classList.contains('on'))closeBs();else if(sheet.classList.contains('on'))back()});
 // desktop: concept panel next to the phone
 {const a=document.createElement('aside');a.className='sw-aside';
  a.innerHTML=`<div class="mark"><img src="assets/znak.svg" alt=""><div><b>SUWEREN</b><small>koncepcja modułu do aplikacji mObywatel</small></div></div>
  <h1>Obywatelskie projekty ustaw pisane wspólnie, w telefonie</h1>
- <p>Każdy może zaproponować zmianę prawa albo poprawkę do cudzego projektu. Wersje tworzą drzewo, a ranking wskazuje tę, która najlepiej przekonuje ludzi. Gdy najlepsza wersja zbierze 120 000 deklaracji, rusza zbiórka 100 000 podpisów zgodna z ustawą: aplikacja przygotowuje kartę, którą podpisujesz i wysyłasz listem.</p>
- <p><b>Przejdź przez pokaz:</b></p>
- <ol><li>Dotknij karty <b>Inicjatywy obywatelskie</b> albo ikony <b>§</b> u góry.</li><li>Otwórz projekt o e-głosowaniu, zobacz drzewo wersji i porównaj dwie wersje.</li><li>W czacie wybierz <b>Chcę zmienić prawo</b>: Bielik sprawdzi duplikaty i zapisze Twoją poprawkę językiem ustawy.</li><li>Poprzyj zbiórkę o parkingu przy szpitalach: karta do podpisu dziś i podpis w aplikacji jako postulat.</li></ol>
- <p>Pokaż jako: ${Object.values(OSOBY).map(o=>`<button data-o="${o.id}">${o.imie}</button>`).join(' · ')}</p>
+ <p>Każdy może zaproponować zmianę prawa albo poprawkę do cudzego projektu. Wersje tworzą drzewo, a ranking wskazuje tę, która najlepiej przekonuje ludzi. Polski model Bielik streszcza projekty, wyłapuje duplikaty i zapisuje poprawki językiem ustawy. Gdy najlepsza wersja zbierze 120 000 deklaracji, rusza zbiórka 100 000 podpisów zgodna z ustawą.</p>
+ <button class="go" id="swAsideGo">${ico('play')}Pokaz w 2 minuty</button>
+ <ol><li><b>Poprawka z Bielikiem:</b> nowa wersja projektu o e-głosowaniu we wspólnotach.</li><li><b>Zbiórka:</b> karta do podpisu dziś, podpis w aplikacji jako postulat.</li><li><b>Nowy pomysł:</b> Bielik wskazuje podobny projekt; projekt o AED jest już w Sejmie.</li></ol>
+ <p>Albo wejdź sam w zakładkę <b>Prawo</b> obok „Dokumenty”. Pokaż jako: ${Object.values(OSOBY).map(o=>`<button data-o="${o.id}">${o.imie}</button>`).join(' · ')}</p>
  <div class="disc">Koncepcja na mObywatel Challenge, zbudowana na otwartym prototypie mObywatel.ai (licencja MIT, © Janusz Cieszyński). Nie jest to oficjalna aplikacja mObywatel ani usługa administracji publicznej. Osoby, projekty i liczby głosów są przykładowe. Teksty oznaczone „Bielik” wygenerował polski model językowy Bielik 11B (SpeakLeash).</div>`;
- document.body.prepend(a);a.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>zmienOsobe(b.dataset.o));}
+ document.body.prepend(a);a.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>zmienOsobe(b.dataset.o));a.querySelector('#swAsideGo').onclick=()=>guide(1)}
 // short intro for anyone without the desktop side panel (phones, narrow laptops); shown once per browser
 {let seen=false;try{seen=localStorage.getItem('swIntro')==='1'}catch(e){}
- if(!seen&&!/[?&]suweren=1/.test(location.search)&&!matchMedia('(min-width:1100px)').matches){
+ if(!seen&&!/[?&](suweren|pokaz)=1/.test(location.search)&&!matchMedia('(min-width:1100px)').matches){
   const x=document.createElement('div');x.className='sw-intro';x.setAttribute('role','dialog');x.setAttribute('aria-modal','true');x.setAttribute('aria-labelledby','swIntroH');
   x.innerHTML=`<div class="box"><img src="assets/znak.svg" alt=""><h2 id="swIntroH">SUWEREN w mObywatelu</h2>
-   <p>Koncepcja modułu, w którym obywatele wspólnie piszą projekty ustaw, głosują nad wersjami i zbierają podpisy pod inicjatywą ustawodawczą.</p>
-   <p class="s">Prototyp na mObywatel Challenge. Dane są przykładowe, a teksty oznaczone „Bielik” napisał polski model językowy.</p>
-   <button class="sw-big" id="swIntroGo">Zobacz inicjatywy</button><button class="sw-big ghost" id="swIntroNo" style="margin-top:8px">Rozejrzę się sam</button></div>`;
+   <p>Obywatele wspólnie piszą projekty ustaw, głosują nad wersjami i zbierają podpisy pod inicjatywą ustawodawczą. Pomaga im polski model językowy Bielik.</p>
+   <p class="s">Koncepcja na mObywatel Challenge. Dane są przykładowe.</p>
+   <button class="sw-primary" id="swIntroGo">${ico('play')}Pokaz w 2 minuty</button><button class="sw-ghost wide" id="swIntroNo">Rozejrzę się sam</button></div>`;
   app.append(x);requestAnimationFrame(()=>x.classList.add('on'));
   const done=()=>{try{localStorage.setItem('swIntro','1')}catch(e){}x.classList.remove('on');setTimeout(()=>x.remove(),300)};
-  x.querySelector('#swIntroGo').onclick=()=>{done();open('lista')};x.querySelector('#swIntroNo').onclick=done;
+  x.querySelector('#swIntroGo').onclick=()=>{done();guide(1)};x.querySelector('#swIntroNo').onclick=done;
  }}
 // static hosting has no server: hide the reference prototype's features that need one (data transfer by "znak", QR scan)
 setTimeout(()=>{if(!window.AGENT_INFO)app.classList.add('sw-static')},1500);
 document.title='SUWEREN w mObywatelu (koncepcja)';
-if(/[?&]suweren=1/.test(location.search))setTimeout(()=>open('lista'),300);
+if(/[?&]pokaz=1/.test(location.search))setTimeout(()=>guide(1),300);
+else if(/[?&]suweren=1/.test(location.search))setTimeout(()=>open('lista'),300);
 })();

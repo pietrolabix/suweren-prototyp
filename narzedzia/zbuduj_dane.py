@@ -205,6 +205,8 @@ def build_wspolnoty(bielik: dict) -> dict:
         "id": "wspolnoty", "faza": "tworzenie",
         "tytul": "E-głosowanie we wspólnotach mieszkaniowych",
         "krotki": "Uchwały wspólnoty przez aplikację, nie tylko na zebraniu",
+        # one line in the second person: what the bill changes for the reader (written by hand, not by Bielik)
+        "dla_ciebie": "Zagłosujesz nad uchwałą swojej wspólnoty w mObywatelu, bez chodzenia na zebranie.",
         "akt": "Projekt ustawy o zmianie ustawy o własności lokali",
         "kategoria": "Mieszkanie", "obecnie": projekty.UWL_ART23_UST1,
         "zrodlo": "Ustawa z dnia 24 czerwca 1994 r. o własności lokali, art. 23 ust. 1 (Dz. U. z 2026 r. poz. 232)",
@@ -220,6 +222,7 @@ def build_parking(bielik: dict) -> dict:
         "id": "parking", "faza": "zbiorka",
         "tytul": "Bezpłatny parking przy szpitalach",
         "krotki": "3 godziny za darmo, a dla dializ, chemii i rodziców dzieci bez limitu",
+        "dla_ciebie": "Przy szpitalu zaparkujesz 3 godziny za darmo, a przy dializie czy chemii bez limitu.",
         "akt": "Projekt ustawy o zmianie ustawy o działalności leczniczej",
         "kategoria": "Zdrowie",
         "streszczenie": bielik.get("parking:projekt", {}).get("streszczenie", ""),
@@ -250,6 +253,7 @@ def build_aed() -> dict:
         "id": "aed", "faza": "sejm",
         "tytul": "Defibrylator AED w każdej szkole",
         "krotki": "Obowiązkowy AED i coroczne szkolenie z pierwszej pomocy",
+        "dla_ciebie": "W każdej szkole będzie defibrylator, a uczniowie co roku przećwiczą pierwszą pomoc.",
         "akt": "Obywatelski projekt ustawy o zmianie ustawy – Prawo oświatowe",
         "kategoria": "Edukacja",
         "streszczenie": "Każda szkoła ma mieć sprawny defibrylator AED w widocznym miejscu, a uczniowie od 4. klasy "
@@ -264,12 +268,21 @@ def build_aed() -> dict:
     }
 
 
+def fix_closing_quote(p: dict) -> dict:
+    """The last amended unit closes the quotation with "”." (it ends the list of changes); Bielik sometimes writes "”;"."""
+    units = list(p.get("tekst") or [])
+    last = max((i for i, u in enumerate(units) if not u.startswith("Art. 2.")), default=-1)
+    if last >= 0 and units[last].endswith("”;"):
+        units[last] = units[last][:-2] + "”."
+    return {**p, "tekst": units}
+
+
 def main() -> None:
     bielik = load_bielik()
     data = {
         "wygenerowano": TODAY.isoformat(),
         "projekty": [build_wspolnoty(bielik), build_parking(bielik), build_aed()],
-        "poprawki": [{**p, **bielik.get(f"demo:{p['id']}", {})} for p in projekty.DEMO_PROPOSALS],
+        "poprawki": [fix_closing_quote({**p, **bielik.get(f"demo:{p['id']}", {})}) for p in projekty.DEMO_PROPOSALS],
         # strip a leading "Odpowiedź:" label the model sometimes adds; the text itself is kept verbatim
         "dedup": {k: re.sub(r"^\s*Odpowiedź:\s*", "", v) for k, v in bielik.get("demo:dedup", {}).items()},
         "bielik": {"model": "Bielik 11B v3.1 Instruct (SpeakLeash), Q4_K_M, lokalnie przez Ollama",

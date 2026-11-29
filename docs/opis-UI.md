@@ -1,4 +1,6 @@
-# SUWEREN w mObywatelu: opis obecnego UI (stan na 29.11.2026)
+# SUWEREN w mObywatelu: opis UI przed przebudową (stan na 29.11.2026)
+
+> Ten opis dotyczy wersji sprzed przebudowy (commit 3dd05bd, zrzuty z tego commitu). Po rozmowie z Gemini UI przebudowano: zakładka „Prawo”, pasek KPI, przypięte akcje, dolne panele, lista wersji zamiast drzewa SVG i przewodnik „Pokaz w 2 minuty”. Aktualne zrzuty są w `docs/ui-zrzuty/`.
 
 Dokument do wspólnego porządkowania interfejsu (z Gemini). Opisuje, **co dziś jest na ekranie**, jak się
 między ekranami przechodzi i co moim zdaniem nie działa. Zrzuty są w `docs/ui-zrzuty/`: plik `NN-nazwa.png`
