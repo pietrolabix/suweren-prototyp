@@ -10,7 +10,7 @@ Inicjatywy obywatelskie w mObywatelu (SUWEREN): od pomysłu do 100 000 podpisów
 
 Obywatelska inicjatywa ustawodawcza jest w Konstytucji (art. 118 ust. 2), ale dla zwykłego człowieka to najtrudniejsza sprawa w państwie. Trzeba napisać projekt językiem ustawy, znaleźć ludzi, którzy myślą podobnie, i zebrać 100 000 odręcznych podpisów w 3 miesiące. Dlatego robią to prawie wyłącznie organizacje z prawnikami i wolontariuszami. SUWEREN to nowa sprawa w mObywatelu: prowadzi przez całą tę drogę w telefonie, prostym językiem.
 
-Co poprawiamy w prototypie mobywatel.ai: rozmowa z asystentem świetnie działa przy prostych sprawach, ale gubi się przy procesie wieloetapowym i wspólnej pracy nad dokumentem. W dymkach czatu nie da się śledzić wersji projektu ani porównywać zmian w przepisach. Dodajemy zakładkę „Prawo” obok „Dokumentów”. Stan sprawy jest zawsze na ekranie: jedno zdanie o tym, co projekt zmienia dla Ciebie, pasek poparcia i etap. Każde działanie (głos, poprawka, karta poparcia) otwiera się w panelu nad projektem, bez gubienia kontekstu. Asystent zostaje wejściem: na „Chcę zmienić prawo” albo „Chcę poprzeć zbiórkę” odpowiada i otwiera właściwe miejsce.
+Co poprawiamy w prototypie mobywatel.ai: rozmowa z asystentem świetnie działa przy prostych sprawach, ale gubi się przy procesie wieloetapowym i wspólnej pracy nad dokumentem. W dymkach czatu nie da się śledzić wersji projektu ani porównywać zmian w przepisach. Dodajemy zakładkę „Prawo” obok „Dokumentów”. Stan sprawy jest zawsze na ekranie: jedno zdanie o tym, co projekt zmienia dla Ciebie, pasek poparcia i etap. Każde działanie (głos, poprawka, karta poparcia) otwiera się w panelu nad projektem, bez gubienia kontekstu. Asystent na „Chcę zmienić prawo” albo „Chcę poprzeć zbiórkę” odpowiada i otwiera właściwe miejsce.
 
 Korzystamy z tego, co mObywatel już ma: potwierdzonej tożsamości (jedna osoba, jeden głos), danych z rejestru PESEL, Face ID i powiadomień.
 
@@ -28,7 +28,7 @@ Rola Bielika. Bielik 11B redaguje poprawki pisane potocznym językiem, streszcza
 
 Prywatność. Inni widzą liczby oraz imię i inicjał autora wersji, nie nazwiska głosujących. Dane z karty poparcia dostaje tylko komitet, a przy sprawdzaniu podpisów Marszałek Sejmu i PKW.
 
-Jak obejrzeć: po otwarciu strony aplikacja pyta, czy przeprowadzić Cię przez pokaz. Samouczek w czterech rozdziałach podświetla, co kliknąć (poprawka z Bielikiem, karta poparcia, projekt w Sejmie, nowy pomysł), a klikasz sam. Można też od razu wejść w zakładkę „Prawo”. Projekty, osoby i liczby głosów są przykładowe (symulacja 118 tys. głosujących), a ranking liczy algorytm przeniesiony z wcześniejszego MVP SUWERENA. Teksty ustaw w danych to prawdziwe przepisy (ustawa o własności lokali, ustawa o działalności leczniczej).
+Jak obejrzeć: po otwarciu strony aplikacja pyta, czy przeprowadzić Cię przez pokaz. Samouczek w czterech rozdziałach podświetla, co kliknąć (poprawka z Bielikiem, karta poparcia, projekt w Sejmie, nowy pomysł), a klikasz sam. Można też od razu wejść w zakładkę „Prawo”. Projekty, osoby i liczby głosów są przykładowe (symulacja 118 tys. głosujących), a ranking liczy autorski algorytm. Teksty ustaw w danych to prawdziwe przepisy (ustawa o własności lokali, ustawa o działalności leczniczej).
 
 ## Polskie modele i technologie
 
